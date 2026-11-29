@@ -387,6 +387,20 @@ if (!Array.prototype.find) {
     return undefined;
   };
 }
+
+/* Android 5.1 舊版 WebView：NodeList 沒有 forEach，Element 可能沒有 remove */
+if (typeof NodeList !== "undefined" && !NodeList.prototype.forEach) {
+  NodeList.prototype.forEach = function(callback, thisArg) {
+    for (var i = 0; i < this.length; i++) {
+      callback.call(thisArg, this[i], i, this);
+    }
+  };
+}
+if (typeof Element !== "undefined" && !Element.prototype.remove) {
+  Element.prototype.remove = function() {
+    if (this.parentNode) this.parentNode.removeChild(this);
+  };
+}
 if (!Array.from) {
   Array.from = function(value) {
     return Array.prototype.slice.call(value);
