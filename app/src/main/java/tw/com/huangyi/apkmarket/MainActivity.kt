@@ -2753,31 +2753,23 @@ class MainActivity : Activity() {
 }
 
 
-// 六秒 HY 星空開場動畫；僅使用既有 ic_launcher 原圖
+// 六秒 HY 機器人開場動畫：白底、左右翻跟斗、中央合體
 private class HYStartupView(context: Context) : View(context) {
     private val startTime = SystemClock.uptimeMillis()
     private val density = resources.displayMetrics.density
     private val logo: Bitmap? = BitmapFactory.decodeResource(resources, R.mipmap.ic_launcher)
-    private val stars = Array(92) { i ->
-        val x = ((i * 73 + 19) % 997) / 997f
-        val y = ((i * 137 + 47) % 991) / 991f
-        val radius = (1 + (i % 3)) * density * 0.55f
-        floatArrayOf(x, y, radius, (i % 7) * 0.7f)
-    }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.WHITE
+        color = 0xFF1555A6.toInt()
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-        textSize = 27f * density
-        setShadowLayer(14f * density, 0f, 0f, 0xFF238BFF.toInt())
+        textSize = 23f * density
     }
-    private val subtitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFF9FCBFF.toInt()
+    private val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF6C91B8.toInt()
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-        textSize = 13f * density
-        letterSpacingCompat()
+        textSize = 12f * density
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -2788,77 +2780,153 @@ private class HYStartupView(context: Context) : View(context) {
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
 
-        paint.shader = LinearGradient(
-            0f, 0f, w, h,
-            intArrayOf(0xFF06152F.toInt(), 0xFF0A2850.toInt(), 0xFF030B1C.toInt()),
-            null, Shader.TileMode.CLAMP
-        )
-        canvas.drawRect(0f, 0f, w, h, paint)
-        paint.shader = null
+        canvas.drawColor(0xFFFFFFFF.toInt())
+        val cx = w / 2f
+        val cy = h * 0.46f
+        val unit = minOf(w / 430f, h / 760f).coerceIn(0.72f, 1.35f) * density.coerceAtMost(1.4f)
 
-        // 星點緩慢閃爍與漂移
-        for (star in stars) {
-            val phase = elapsed / 420f + star[3]
-            val alpha = (95 + 150 * (0.5f + 0.5f * kotlin.math.sin(phase))).toInt().coerceIn(35, 245)
-            paint.color = android.graphics.Color.argb(alpha, 180, 218, 255)
-            canvas.drawCircle(
-                star[0] * w,
-                ((star[1] * h + elapsed * (0.004f + star[2] * 0.0004f)) % h),
-                star[2],
-                paint
-            )
+        // 淡藍色舞台光暈與地面
+        paint.shader = RadialGradient(cx, cy, 210f * unit,
+            intArrayOf(0x223D9BFF, 0x103D9BFF, 0x003D9BFF), null, Shader.TileMode.CLAMP)
+        canvas.drawCircle(cx, cy, 210f * unit, paint)
+        paint.shader = null
+        paint.color = 0xFFEAF3FC.toInt()
+        canvas.drawOval(cx - 155f * unit, cy + 93f * unit, cx + 155f * unit, cy + 111f * unit, paint)
+
+        val travel = smooth((t / 0.55f).coerceIn(0f, 1f))
+        val leftX = lerp(-90f * unit, cx - 65f * unit, travel)
+        val rightX = lerp(w + 90f * unit, cx + 65f * unit, travel)
+        val robotY = cy + 22f * unit
+        val flip = (1f - travel) * 720f
+        val lift = smooth(((t - 0.48f) / 0.25f).coerceIn(0f, 1f))
+        val letterTravel = smooth(((t - 0.55f) / 0.22f).coerceIn(0f, 1f))
+
+        if (t < 0.84f) {
+            drawRobot(canvas, leftX, robotY, 0.82f * unit, -flip, "H", true, lift, letterTravel)
+            drawRobot(canvas, rightX, robotY, 0.82f * unit, flip, "Y", false, lift, letterTravel)
         }
 
-        val centerX = w / 2f
-        val centerY = h * 0.43f
-        val reveal = ((t - 0.12f) / 0.42f).coerceIn(0f, 1f)
-        val eased = reveal * reveal * (3f - 2f * reveal)
-        val pulse = 0.5f + 0.5f * kotlin.math.sin(elapsed / 360f)
-
-        // LOGO 背後柔和藍色光暈
-        paint.shader = RadialGradient(
-            centerX, centerY, 155f * density,
-            intArrayOf(0x663B9DFF, 0x223B9DFF, 0x003B9DFF),
-            null, Shader.TileMode.CLAMP
-        )
-        canvas.drawCircle(centerX, centerY, 155f * density, paint)
-        paint.shader = null
-
-        val logoSize = (minOf(w * 0.34f, h * 0.42f, 190f * density) * (0.78f + 0.22f * eased))
-        logo?.let { bitmap ->
-            val left = centerX - logoSize / 2f
-            val top = centerY - logoSize / 2f
-            paint.alpha = (255 * eased).toInt()
-            paint.isFilterBitmap = true
-            canvas.save()
-            canvas.rotate((1f - eased) * -5f, centerX, centerY)
-            canvas.drawBitmap(
-                bitmap, null,
-                android.graphics.RectF(left, top, left + logoSize, top + logoSize),
-                paint
-            )
-            canvas.restore()
-            paint.alpha = 255
+        // HY 合體：字母靠攏、放大並發出柔和藍光
+        val merge = smooth(((t - 0.67f) / 0.16f).coerceIn(0f, 1f))
+        val showLogo = smooth(((t - 0.84f) / 0.12f).coerceIn(0f, 1f))
+        val hyY = cy - 82f * unit
+        val hySize = lerp(48f, 76f, merge) * unit
+        if (t >= 0.66f) {
+            paint.shader = RadialGradient(cx, hyY, 105f * unit,
+                intArrayOf(0x663A9CFF, 0x223A9CFF, 0x003A9CFF), null, Shader.TileMode.CLAMP)
+            canvas.drawCircle(cx, hyY, 105f * unit, paint)
+            paint.shader = null
+            val alpha = (255 * (1f - showLogo)).toInt().coerceIn(0, 255)
+            paint.color = android.graphics.Color.argb(alpha, 27, 111, 213)
+            paint.textAlign = Paint.Align.CENTER
+            paint.typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+            paint.textSize = hySize
+            paint.setShadowLayer(12f * unit, 0f, 0f, 0x66519EFF)
+            canvas.drawText("HY", cx, hyY + hySize * 0.34f, paint)
+            paint.clearShadowLayer()
         }
 
-        // 光環由內向外展開
-        val ringProgress = ((t - 0.28f) / 0.55f).coerceIn(0f, 1f)
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 1.5f * density
-        paint.color = android.graphics.Color.argb((85 * (1f - ringProgress) * (0.5f + pulse * 0.5f)).toInt(), 90, 180, 255)
-        canvas.drawCircle(centerX, centerY, (logoSize * 0.62f) + ringProgress * 58f * density, paint)
-        paint.style = Paint.Style.FILL
-
-        val textAlpha = (255 * ((t - 0.42f) / 0.24f).coerceIn(0f, 1f)).toInt()
-        titlePaint.alpha = textAlpha
-        canvas.drawText("HY 應用市場", centerX, centerY + logoSize * 0.72f + 30f * density, titlePaint)
-        subtitlePaint.alpha = textAlpha
-        canvas.drawText("精彩應用 · 一站開啟", centerX, centerY + logoSize * 0.72f + 55f * density, subtitlePaint)
+        // 最後短暫帶出既有 APP 圖示與名稱，再進入市場
+        if (t > 0.82f) {
+            val a = (255 * showLogo).toInt().coerceIn(0, 255)
+            val size = 92f * unit
+            logo?.let {
+                paint.alpha = a
+                paint.isFilterBitmap = true
+                canvas.drawBitmap(it, null,
+                    android.graphics.RectF(cx - size / 2f, cy - size * 0.72f,
+                        cx + size / 2f, cy + size * 0.28f), paint)
+                paint.alpha = 255
+            }
+            titlePaint.alpha = a
+            subPaint.alpha = a
+            canvas.drawText("HY 應用市場", cx, cy + 67f * unit, titlePaint)
+            canvas.drawText("精彩應用 · 一站開啟", cx, cy + 91f * unit, subPaint)
+        }
 
         if (elapsed < 6000L) postInvalidateDelayed(16L)
     }
 
-    private fun Paint.letterSpacingCompat() {
-        // Android Paint 沒有文字 letterSpacing 屬性，保留原生預設字距
+    private fun drawRobot(
+        canvas: Canvas, x: Float, y: Float, scale: Float, rotation: Float,
+        letter: String, left: Boolean, lift: Float, letterTravel: Float
+    ) {
+        canvas.save()
+        canvas.translate(x, y)
+        canvas.rotate(rotation)
+        canvas.scale(scale, scale)
+
+        val outline = 0xFF52799F.toInt()
+        val shell = 0xFFF8FCFF.toInt()
+        val blue = 0xFF287FD0.toInt()
+        val dark = 0xFF173B5D.toInt()
+        paint.shader = null
+        paint.style = Paint.Style.FILL
+        paint.color = 0x22345C80
+        canvas.drawOval(-39f, 91f, 39f, 101f, paint)
+
+        // 腿與鞋
+        paint.color = outline
+        canvas.drawRoundRect(-25f, 48f, -12f, 79f, 7f, 7f, paint)
+        canvas.drawRoundRect(12f, 48f, 25f, 79f, 7f, 7f, paint)
+        paint.color = shell
+        canvas.drawRoundRect(-29f, 72f, -7f, 86f, 7f, 7f, paint)
+        canvas.drawRoundRect(7f, 72f, 29f, 86f, 7f, 7f, paint)
+
+        // 身體
+        paint.color = outline
+        canvas.drawRoundRect(-33f, -2f, 33f, 58f, 15f, 15f, paint)
+        paint.color = shell
+        canvas.drawRoundRect(-29f, 2f, 29f, 54f, 12f, 12f, paint)
+        paint.color = 0xFFDDEEFF.toInt()
+        canvas.drawRoundRect(-18f, 12f, 18f, 40f, 8f, 8f, paint)
+        paint.color = blue
+        canvas.drawCircle(0f, 25f, 5f, paint)
+
+        // 頭部
+        paint.color = outline
+        canvas.drawRoundRect(-39f, -66f, 39f, -5f, 17f, 17f, paint)
+        paint.color = shell
+        canvas.drawRoundRect(-35f, -62f, 35f, -9f, 14f, 14f, paint)
+        paint.color = 0xFFD8ECFF.toInt()
+        canvas.drawRoundRect(-27f, -53f, 27f, -23f, 9f, 9f, paint)
+        paint.color = dark
+        canvas.drawCircle(-12f, -39f, 4f, paint)
+        canvas.drawCircle(12f, -39f, 4f, paint)
+        paint.color = blue
+        canvas.drawRoundRect(-8f, -19f, 8f, -14f, 3f, 3f, paint)
+        paint.color = outline
+        canvas.drawRoundRect(-4f, -76f, 4f, -65f, 3f, 3f, paint)
+        paint.color = blue
+        canvas.drawCircle(0f, -79f, 6f, paint)
+
+        // 手臂抬起；字母由手邊移到兩機器人中間上方
+        val armY = lerp(20f, -42f, lift)
+        paint.color = outline
+        if (left) {
+            canvas.drawRoundRect(-53f, -4f, -36f, 29f, 8f, 8f, paint)
+            canvas.drawRoundRect(36f, armY, 53f, armY + 30f, 8f, 8f, paint)
+        } else {
+            canvas.drawRoundRect(36f, -4f, 53f, 29f, 8f, 8f, paint)
+            canvas.drawRoundRect(-53f, armY, -36f, armY + 30f, 8f, 8f, paint)
+        }
+        paint.color = shell
+        canvas.drawCircle(if (left) 45f else -45f, armY + 4f, 9f, paint)
+
+        val startLetterX = if (left) 60f else -60f
+        val endLetterX = if (left) 18f else -18f
+        val lx = lerp(startLetterX, endLetterX, letterTravel)
+        val ly = lerp(4f, -108f, lift)
+        paint.color = blue
+        paint.textAlign = Paint.Align.CENTER
+        paint.typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+        paint.textSize = 45f
+        paint.setShadowLayer(5f, 0f, 2f, 0x553A8DDA)
+        canvas.drawText(letter, lx, ly, paint)
+        paint.clearShadowLayer()
+        canvas.restore()
     }
+
+    private fun smooth(v: Float): Float = v * v * (3f - 2f * v)
+    private fun lerp(a: Float, b: Float, t: Float): Float = a + (b - a) * t
 }
