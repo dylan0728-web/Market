@@ -940,7 +940,8 @@ app.packageName||"",
 app.fileName,
 app.url,
 app.appName||app.name,
-true
+true,
+getVersionDisplay(app).update
 );
 }catch(e){
 setStatus("開啟操作選單失敗："+e.message);
