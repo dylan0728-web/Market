@@ -1176,6 +1176,15 @@ function getGridColumnCount(){
 return 4;
 }
 
+/* Android 5.1 部分 TV WebView 不會把方向鍵送到 DOM，改由原生 Activity 轉送 */
+window.handleNativeDpadKey=function(keyCode){
+if(dialog.style.display==="flex"||!appList.length)return;
+if(keyCode===22)moveSelection(selectedIndex+1,"right");
+else if(keyCode===21)moveSelection(selectedIndex-1,"left");
+else if(keyCode===20)moveSelection(selectedIndex+getGridColumnCount(),"down");
+else if(keyCode===19)moveSelection(selectedIndex-getGridColumnCount(),"up");
+};
+
 document.addEventListener("keydown",function(event){
 if(dialog.style.display==="flex"){
 if(event.key==="Escape"||event.key==="Backspace"){
