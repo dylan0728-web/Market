@@ -2931,7 +2931,13 @@ class MainActivity : Activity() {
         // 因此只要市場 WebView 顯示中，就由 Activity 優先接管方向鍵。
         if (::webView.isInitialized &&
             webView.isShown &&
-            event.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT
+            (
+                event.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT ||
+                event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
+                event.keyCode == KeyEvent.KEYCODE_ENTER ||
+                event.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER ||
+                event.keyCode == 160
+            )
         ) {
             when (event.action) {
                 KeyEvent.ACTION_DOWN -> {
