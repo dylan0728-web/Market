@@ -2988,9 +2988,9 @@ class MainActivity : Activity() {
         ) {
             when (event.action) {
                 KeyEvent.ACTION_DOWN -> {
-                    // 先確保 WebView 持有焦點，再把遙控器按鍵送入網頁；
-                    // post 可避免部分 Android TV WebView 在 dispatch 階段丟失按鍵呼叫。
-                    webView.requestFocus()
+                    // 不要在每次方向鍵事件都重新 requestFocus()：
+                    // 舊版 Android TV WebView 可能因此重新定位焦點並把頁面捲回頂端。
+                    // Activity 已接管方向鍵，直接轉送給網頁即可。
                     webView.post {
                         webView.evaluateJavascript(
                             "if(window.handleNativeDpadKey){window.handleNativeDpadKey(${event.keyCode});}",
