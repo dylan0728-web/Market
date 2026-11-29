@@ -51,6 +51,40 @@ jobs:
           printf '%s' "$HY_KEYSTORE_BASE64" | base64 --decode > "$HY_KEYSTORE_PATH"
           test -s "$HY_KEYSTORE_PATH"
 
+      - name: Transpile market JavaScript for Android 5.1 WebView
+        if: startsWith(github.ref, 'refs/heads/android5-compat-')
+        run: |
+          python3 - <<'PY'
+          import re
+          path = "app/src/main/assets/index.html"
+          html = open(path, encoding="utf-8").read()
+          matches = list(re.finditer(r'(<script[^>]*>)([\\s\\S]*?)(</script>)', html, re.I))
+          if len(matches) != 1:
+              raise SystemExit("Expected exactly one inline script; found %d" % len(matches))
+          js = matches[0].group(2)
+          polyfills = r"""
+          if (!Array.prototype.find) Array.prototype.find = function(fn, self) { for (var i=0;i<this.length;i++) if (fn.call(self,this[i],i,this)) return this[i]; };
+          if (!Array.prototype.findIndex) Array.prototype.findIndex = function(fn, self) { for (var i=0;i<this.length;i++) if (fn.call(self,this[i],i,this)) return i; return -1; };
+          if (!Array.from) Array.from = function(value) { return Array.prototype.slice.call(value); };
+          if (!Array.prototype.includes) Array.prototype.includes = function(value) { return this.indexOf(value) !== -1; };
+          if (!String.prototype.includes) String.prototype.includes = function(value, start) { return this.indexOf(value, start || 0) !== -1; };
+          if (!String.prototype.endsWith) String.prototype.endsWith = function(value) { return this.slice(-value.length) === value; };
+          if (!Number.MAX_SAFE_INTEGER) Number.MAX_SAFE_INTEGER = 9007199254740991;
+          """
+          open("/tmp/hy-market.js", "w", encoding="utf-8").write(polyfills + "\\n" + js)
+          PY
+          npx --yes esbuild@0.25.5 /tmp/hy-market.js --target=chrome44 --format=iife --outfile=/tmp/hy-market-es5.js
+          python3 - <<'PY'
+          import re
+          path = "app/src/main/assets/index.html"
+          html = open(path, encoding="utf-8").read()
+          js = open("/tmp/hy-market-es5.js", encoding="utf-8").read()
+          html, count = re.subn(r'(<script[^>]*>)[\\s\\S]*?(</script>)', lambda m: m.group(1) + js + m.group(2), html, count=1, flags=re.I)
+          if count != 1:
+              raise SystemExit("Could not insert transpiled JavaScript")
+          open(path, "w", encoding="utf-8").write(html)
+          PY
+
       - name: Build signed APK
         run: gradle assembleDebug
 
