@@ -58,7 +58,7 @@ jobs:
           import re
           path = "app/src/main/assets/index.html"
           html = open(path, encoding="utf-8").read()
-          matches = list(re.finditer(r'(<script[^>]*>)([\\s\\S]*?)(</script>)', html, re.I))
+          matches = list(re.finditer(r'(<script[^>]*>)(.*?)(</script>)', html, re.I | re.S))
           if len(matches) != 1:
               raise SystemExit("Expected exactly one inline script; found %d" % len(matches))
           js = matches[0].group(2)
@@ -79,7 +79,7 @@ jobs:
           path = "app/src/main/assets/index.html"
           html = open(path, encoding="utf-8").read()
           js = open("/tmp/hy-market-es5.js", encoding="utf-8").read()
-          html, count = re.subn(r'(<script[^>]*>)[\\s\\S]*?(</script>)', lambda m: m.group(1) + js + m.group(2), html, count=1, flags=re.I)
+          html, count = re.subn(r'(<script[^>]*>).*?(</script>)', lambda m: m.group(1) + js + m.group(2), html, count=1, flags=re.I | re.S)
           if count != 1:
               raise SystemExit("Could not insert transpiled JavaScript")
           open(path, "w", encoding="utf-8").write(html)
