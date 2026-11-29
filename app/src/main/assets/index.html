@@ -339,6 +339,22 @@ button:hover,button:focus{
 (function(){
 "use strict";
 
+// Android 5.1 錯誤診斷：將 JavaScript 執行位置顯示在首頁，方便定位舊版 WebView 問題
+window.onerror = function(message, source, line, column, error) {
+  var box = document.getElementById("apps");
+  var detail = String(message || "未知 JavaScript 錯誤");
+  if (line) detail += "（行 " + line + (column ? "，欄 " + column : "") + "）";
+  if (error && error.stack) detail += "；" + String(error.stack).substring(0, 240);
+  if (box) {
+    box.innerHTML = "";
+    var item = document.createElement("div");
+    item.className = "empty";
+    item.textContent = "程式執行錯誤：" + detail;
+    box.appendChild(item);
+  }
+  return false;
+};
+
 /* Android 5.1 舊版 WebView ES5 相容補足：避免 undefined is not a function */
 if (!String.prototype.startsWith) {
   String.prototype.startsWith = function(search, position) {
