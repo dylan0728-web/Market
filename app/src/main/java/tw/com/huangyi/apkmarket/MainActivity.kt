@@ -44,6 +44,7 @@ import java.security.cert.CertificateException
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLHandshakeException
 import javax.net.ssl.TrustManager
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
@@ -2614,6 +2615,10 @@ class MainActivity : Activity() {
 
                     Thread.sleep(attempt * 1500L)
                 }
+
+            } catch (e: SSLHandshakeException) {
+                destination.delete()
+                throw IOException("HTTPS 憑證驗證失敗：${e.message ?: "伺服器憑證不受信任"}", e)
 
             } catch (e: IOException) {
                 lastError = e
