@@ -1000,8 +1000,8 @@ class MainActivity : Activity() {
                         val assetPath = Uri.decode(
                             request.url.encodedPath.substringAfter(cdnPrefix)
                         )
-                        "https://api.github.com/repos/dylan0728-web/Market/contents/" +
-                            Uri.encode(assetPath, "/") + "?ref=main"
+                        "https://raw.githubusercontent.com/dylan0728-web/Market/main/" +
+                            Uri.encode(assetPath, "/")
                     } else {
                         request.url.toString()
                     }
