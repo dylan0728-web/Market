@@ -130,9 +130,9 @@ h1{
  width:calc((100% - 64px)/4);min-width:0;margin:8px;
 }
 .app{
- position:relative;width:100%;height:calc((100vw - 140px)/4);min-width:0;min-height:220px;
+ position:relative;width:100%;height:calc((100vw - 140px)/4);aspect-ratio:1/1;min-width:0;min-height:220px;
  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
- padding:20px 12px 48px;
+ gap:8px;padding:20px 12px 48px;
  background:
  linear-gradient(145deg,rgba(20,45,72,.98),rgba(6,15,29,.99));
  border:1px solid rgba(78,160,220,.34);
@@ -161,7 +161,7 @@ h1{
 }
 .app-icon{
  position:relative;z-index:1;
- width:72px;height:72px;max-width:72px;flex:0 0 72px;margin-bottom:8px;
+ width:34%;max-width:92px;aspect-ratio:1/1;flex-shrink:0;margin-bottom:8px;
  border-radius:12px;
  background:linear-gradient(145deg,#315c82,#12243c);
  border:1px solid rgba(120,210,255,.38);
