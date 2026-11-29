@@ -1332,7 +1332,7 @@ class MainActivity : Activity() {
 
                 val uri = FileProvider.getUriForFile(
                     this,
-                    "$packageName.fileprovider",
+                    "${this.packageName}.fileprovider",
                     apkFile
                 )
 
