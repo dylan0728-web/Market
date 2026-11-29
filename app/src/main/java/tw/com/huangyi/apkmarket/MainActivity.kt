@@ -2414,7 +2414,7 @@ class MainActivity : Activity() {
             } catch (e: Exception) {
                 Toast.makeText(
                     this,
-                    "本機安裝檔無法使用，重新下載：\${e.message ?: "未知錯誤"}",
+                    "本機安裝檔無法使用，重新下載：${e.message ?: "未知錯誤"}",
                     Toast.LENGTH_LONG
                 ).show()
             }
