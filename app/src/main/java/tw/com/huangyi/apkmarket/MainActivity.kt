@@ -2025,7 +2025,13 @@ class MainActivity : Activity() {
             getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
         val apkFile = File(downloadDirectory, safeName)
 
-        if (apkFile.exists() && apkFile.length() > 0L) {
+        // 第二個紅果 HG_S.apk 每次重裝都重新抓取 Release 最新檔，
+        // 避免沿用 App 私有下載目錄中的舊 APK。
+        if (
+            !safeName.equals("HG_S.apk", ignoreCase = true) &&
+            apkFile.exists() &&
+            apkFile.length() > 0L
+        ) {
             beginReinstall(packageName, apkFile)
             return
         }
