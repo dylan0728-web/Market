@@ -1173,20 +1173,29 @@ appList=[];updateStats();renderEmpty("讀取失敗："+e.message);setStatus("");
 /* Android TV 遙控器 */
 
 function getGridColumnCount(){
-return 4;
+const cards=appsElement.querySelectorAll(".app");
+if(cards.length<2)return 1;
+const firstTop=cards[0].offsetTop;
+let columns=0;
+for(let i=0;i<cards.length;i++){
+if(Math.abs(cards[i].offsetTop-firstTop)>4)break;
+columns++;
+}
+return Math.max(1,columns||4);
 }
 
-/* Android 5.1 部分 TV WebView 不會把方向鍵送到 DOM，改由原生 Activity 轉送 */
+/* Android TV 遙控器由原生 Activity 統一轉送，方向鍵與 OK 共用此入口 */
 window.handleNativeDpadKey=function(keyCode){
+keyCode=Number(keyCode);
 if(dialog.style.display==="flex"||!appList.length)return;
-if(keyCode===22)moveSelection(selectedIndex+1,"right");
-else if(keyCode===21)moveSelection(selectedIndex-1,"left");
-else if(keyCode===20)moveSelection(selectedIndex+getGridColumnCount(),"down");
-else if(keyCode===19)moveSelection(selectedIndex-getGridColumnCount(),"up");
+if(keyCode===22||keyCode=== 22)moveSelection(selectedIndex+1,"right");
+else if(keyCode===21||keyCode=== 21)moveSelection(selectedIndex-1,"left");
+else if(keyCode===20||keyCode=== 20)moveSelection(selectedIndex+getGridColumnCount(),"down");
+else if(keyCode===19||keyCode=== 19)moveSelection(selectedIndex-getGridColumnCount(),"up");
 else if(keyCode===23||keyCode===66||keyCode===160){
-/* OK 鍵統一走卡片 click 事件，確保與滑鼠／觸控點擊使用同一條處理流程 */
 const card=appsElement.querySelectorAll(".app")[selectedIndex];
 if(card){
+card.classList.add("selected");
 try{card.focus();}catch(e){}
 card.click();
 }
