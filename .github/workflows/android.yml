@@ -52,7 +52,7 @@ jobs:
           test -s "$HY_KEYSTORE_PATH"
 
       - name: Transpile market JavaScript for Android 5.1 WebView
-        if: startsWith(github.ref, 'refs/heads/android5-compat-')
+        if: startsWith(github.ref, 'refs/heads/android5-compat-') || github.ref == 'refs/heads/main'
         run: |
           python3 - <<'PY'
           import re
