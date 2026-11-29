@@ -1,4 +1,3 @@
-
 plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
@@ -17,7 +16,7 @@ android {
 
     defaultConfig {
         applicationId 'tw.com.huangyi.apkmarket'
-        minSdk 23
+        minSdk 22
         targetSdk 28
         versionCode 9
         versionName '1.0'

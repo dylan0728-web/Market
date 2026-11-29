@@ -1,8 +1,10 @@
 package tw.com.huangyi.apkmarket
 
+import android.content.pm.PackageManager
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
@@ -39,6 +41,15 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.net.NetworkInterface
+import java.security.KeyStore
+import java.security.cert.CertificateException
+import java.security.cert.CertificateFactory
+import java.security.cert.X509Certificate
+import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLHandshakeException
+import javax.net.ssl.TrustManager
+import javax.net.ssl.TrustManagerFactory
+import javax.net.ssl.X509TrustManager
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.charset.StandardCharsets
@@ -121,6 +132,63 @@ class MainActivity : Activity() {
             .readTimeout(300, TimeUnit.SECONDS)
             .writeTimeout(120, TimeUnit.SECONDS)
             .callTimeout(0, TimeUnit.SECONDS)
+            .followRedirects(true)
+            .followSslRedirects(true)
+            .retryOnConnectionFailure(true)
+            .build()
+    }
+
+    // Android 5.1 相容：保留系統 CA，額外補入官方 ISRG Root X1，修正 GitHub Release CDN 的舊系統信任鏈缺漏。
+    // 系統信任失敗時才嘗試 X1 根憑證；OkHttp 預設 HostnameVerifier 不變，不接受任意憑證。
+    private val downloadHttpClient by lazy {
+        val systemFactory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
+        systemFactory.init(null as KeyStore?)
+        val systemTrust = systemFactory.trustManagers
+            .filterIsInstance<X509TrustManager>()
+            .firstOrNull() ?: throw IllegalStateException("找不到系統 X509 信任管理器")
+
+        val rootCertificate = assets.open("certs/isrgrootx1.pem").use { input ->
+            CertificateFactory.getInstance("X.509").generateCertificate(input) as X509Certificate
+        }
+        val legacyStore = KeyStore.getInstance(KeyStore.getDefaultType())
+        legacyStore.load(null, null)
+        legacyStore.setCertificateEntry("isrg-root-x1", rootCertificate)
+
+        val legacyFactory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
+        legacyFactory.init(legacyStore)
+        val legacyTrust = legacyFactory.trustManagers
+            .filterIsInstance<X509TrustManager>()
+            .firstOrNull() ?: throw IllegalStateException("無法載入 ISRG Root X1")
+
+        val combinedTrust = object : X509TrustManager {
+            override fun checkClientTrusted(chain: Array<out X509Certificate>, authType: String) {
+                systemTrust.checkClientTrusted(chain, authType)
+            }
+
+            override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String) {
+                try {
+                    systemTrust.checkServerTrusted(chain, authType)
+                } catch (systemError: CertificateException) {
+                    legacyTrust.checkServerTrusted(chain, authType)
+                }
+            }
+
+            override fun getAcceptedIssuers(): Array<X509Certificate> =
+                (systemTrust.acceptedIssuers.asList() + legacyTrust.acceptedIssuers.asList())
+                    .distinctBy { it.subjectX500Principal.name }
+                    .toTypedArray()
+        }
+
+        val sslContext = SSLContext.getInstance("TLS")
+        sslContext.init(null, arrayOf<TrustManager>(combinedTrust), null)
+
+        OkHttpClient.Builder()
+            .connectTimeout(60, TimeUnit.SECONDS)
+            .readTimeout(300, TimeUnit.SECONDS)
+            .writeTimeout(60, TimeUnit.SECONDS)
+            .callTimeout(0, TimeUnit.SECONDS)
+            .protocols(listOf(okhttp3.Protocol.HTTP_1_1))
+            .sslSocketFactory(sslContext.socketFactory, combinedTrust)
             .followRedirects(true)
             .followSslRedirects(true)
             .retryOnConnectionFailure(true)
@@ -904,12 +972,18 @@ class MainActivity : Activity() {
                 val localResponse = webViewAssetLoader.shouldInterceptRequest(request.url)
                 if (localResponse != null) return localResponse
 
-                // Android 7.0 的 WebView 不套用 App Network Security Config。
-                // 因此 raw.githubusercontent.com 資料改由 OkHttp 取得，
-                // 使用 App 的系統憑證 + 官方 ISRG Root X1 信任設定。
-                if (
-                    request.url.scheme != "https" ||
-                    request.url.host != "raw.githubusercontent.com"
+                // 舊版 WebView 可能不信任 GitHub Raw / jsDelivr 的 ISRG Root X1 鏈。
+                // 改由具備系統 CA + 官方 ISRG Root X1 的 OkHttp 取得，仍保留主機名稱驗證。
+                val requestHost = request.url.host.orEmpty()
+                val requestPath = request.url.encodedPath.orEmpty()
+                val isRawGitHub = requestHost == "raw.githubusercontent.com"
+                val isManifestApi = requestHost == "api.github.com" &&
+                    requestPath == "/repos/dylan0728-web/Market/contents/apps.json"
+                val cdnPrefix = "/gh/dylan0728-web/Market@main/"
+                val isJsDelivr = requestHost == "cdn.jsdelivr.net" &&
+                    requestPath.startsWith(cdnPrefix)
+                if (request.url.scheme != "https" ||
+                    (!isRawGitHub && !isManifestApi && !isJsDelivr)
                 ) {
                     return null
                 }
@@ -926,14 +1000,29 @@ class MainActivity : Activity() {
                 }
 
                 return try {
+                    val upstreamUrl = if (isJsDelivr) {
+                        val assetPath = Uri.decode(
+                            requestPath.substringAfter(cdnPrefix)
+                        )
+                        "https://raw.githubusercontent.com/dylan0728-web/Market/main/" +
+                            Uri.encode(assetPath, "/")
+                    } else {
+                        request.url.toString()
+                    }
+
                     val upstreamRequest = Request.Builder()
-                        .url(request.url.toString())
+                        .url(upstreamUrl)
                         .get()
                         .header("User-Agent", "HY-App-Market")
+                        .header(
+                            "Accept",
+                            if (isManifestApi || isJsDelivr) "application/vnd.github.raw+json"
+                            else "application/json"
+                        )
                         .header("Cache-Control", "no-cache")
                         .build()
 
-                    httpClient.newCall(upstreamRequest).execute().use { response ->
+                    downloadHttpClient.newCall(upstreamRequest).execute().use { response ->
                         val responseBody = response.body
                         val bytes = responseBody?.bytes() ?: ByteArray(0)
                         val contentType = responseBody?.contentType()
@@ -1257,7 +1346,7 @@ class MainActivity : Activity() {
                         Toast.LENGTH_SHORT
                     ).show()
 
-                    openApkInstaller(uri)
+                    openApkInstaller(uri, apkFile)
                 }
 
             } catch (e: Exception) {
@@ -1507,6 +1596,25 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun showAppActions(
+            packageName: String,
+            fileName: String,
+            url: String,
+            appName: String,
+            installed: Boolean
+        ) {
+            runOnUiThread {
+                this@MainActivity.showInstalledActions(
+                    packageName,
+                    fileName,
+                    url,
+                    appName,
+                    installed
+                )
+            }
+        }
+
+        @JavascriptInterface
         fun uninstallApp(packageName: String) {
             runOnUiThread { uninstallInstalledApp(packageName) }
         }
@@ -1592,7 +1700,8 @@ class MainActivity : Activity() {
         packageName: String,
         fileName: String,
         url: String,
-        appName: String
+        appName: String,
+        installed: Boolean = true
     ) {
         if (!authorized) {
             Toast.makeText(
@@ -1603,7 +1712,7 @@ class MainActivity : Activity() {
             return
         }
 
-        if (packageName.isBlank() || fileName.isBlank()) {
+        if ((installed && packageName.isBlank()) || fileName.isBlank()) {
             Toast.makeText(
                 this,
                 "應用程式資料不完整",
@@ -1621,7 +1730,7 @@ class MainActivity : Activity() {
             return
         }
 
-        if (!isPackageInstalled(packageName)) {
+        if (installed && !isPackageInstalled(packageName)) {
             Toast.makeText(
                 this,
                 "找不到已安裝的應用程式，正在更新清單",
@@ -1735,16 +1844,20 @@ class MainActivity : Activity() {
             layout.addView(button, params)
         }
 
-        addAction("開啟", 0xFF245B80.toInt()) {
-            launchInstalledApp(packageName)
-        }
-
-        addAction("重裝", 0xFF286B55.toInt()) {
-            reinstallInstalledApp(packageName, fileName, url)
-        }
-
-        addAction("卸載", 0xFF853C42.toInt()) {
-            uninstallInstalledApp(packageName)
+        if (installed) {
+            addAction("開啟", 0xFF245B80.toInt()) {
+                launchInstalledApp(packageName)
+            }
+            addAction("重裝", 0xFF286B55.toInt()) {
+                reinstallInstalledApp(packageName, fileName, url)
+            }
+            addAction("卸載", 0xFF853C42.toInt()) {
+                uninstallInstalledApp(packageName)
+            }
+        } else {
+            addAction("安裝", 0xFF286B55.toInt()) {
+                installOrDownloadApk(url, fileName)
+            }
         }
 
         dialog.show()
@@ -2263,6 +2376,75 @@ class MainActivity : Activity() {
     // APK 下載：OkHttp 直接下載，避開 DownloadManager
     // =====================================================
 
+    private fun installOrDownloadApk(url: String, fileName: String) {
+        if (!canAccessApk(fileName)) {
+            Toast.makeText(this, "無權限安裝此應用程式", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        val safeName = File(fileName).name
+        val downloadDirectory =
+            getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
+        val apkFile = File(downloadDirectory, safeName)
+
+        if (apkFile.exists() && apkFile.length() > 0L) {
+            try {
+                val info = packageManager.getPackageArchiveInfo(apkFile.absolutePath, 0)
+                    ?: throw IOException("本機安裝檔不是有效的 APK")
+                val expected = prefs.getString("package_$safeName", null)
+                if (!expected.isNullOrBlank() && expected != info.packageName) {
+                    throw IOException("本機 APK 套件名稱不符")
+                }
+                val uri = FileProvider.getUriForFile(
+                    this,
+                    "$packageName.fileprovider",
+                    apkFile
+                )
+                openApkInstaller(uri)
+                return
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this,
+                    "本機安裝檔無法使用，重新下載：${e.message ?: "未知錯誤"}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+
+        downloadApk(url, safeName)
+    }
+
+    private fun deleteDownloadedApk(fileName: String) {
+        val safeName = File(fileName).name
+        if (safeName.isBlank() || !safeName.endsWith(".apk", true)) {
+            Toast.makeText(this, "安裝檔名稱不正確", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val directory = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
+        val targets = listOf(
+            File(directory, safeName),
+            File(directory, "$safeName.part"),
+            File(directory, "$safeName.bak")
+        )
+        var found = false
+        var failed = false
+        targets.forEach { file ->
+            if (file.exists()) {
+                found = true
+                if (!file.delete()) failed = true
+            }
+        }
+        prefs.edit().remove("package_$safeName").apply()
+
+        val message = when {
+            failed -> "部分安裝檔刪除失敗"
+            found -> "安裝檔已刪除"
+            else -> "沒有可刪除的安裝檔"
+        }
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    }
+
     private fun downloadApk(url: String, fileName: String) {
         if (!canAccessApk(fileName)) {
             Toast.makeText(this, "無權限下載此應用程式", Toast.LENGTH_LONG).show()
@@ -2431,50 +2613,40 @@ class MainActivity : Activity() {
             try {
                 destination.delete()
 
-                val requestUrl =
-                    if (url.startsWith(
-                            "https://github.com/dylan0728-web/Market/releases/download/"
-                        )
-                    ) {
-                        Uri.parse(url)
-                            .buildUpon()
-                            .appendQueryParameter(
-                                "hy_refresh",
-                                System.currentTimeMillis().toString()
-                            )
-                            .build()
-                            .toString()
-                    } else {
-                        url
-                    }
-
+                // 使用清單提供的原始 Release URL，不附加自訂查詢參數，避免干擾 GitHub 轉址與 CDN 簽名
                 val request = Request.Builder()
-                    .url(requestUrl)
+                    .url(url)
                     .get()
                     .header(
                         "User-Agent",
                         "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36"
                     )
                     .header("Accept", "application/octet-stream,*/*")
+                    .header("Accept-Encoding", "identity")
                     .header("Cache-Control", "no-cache, no-store, max-age=0")
                     .header("Pragma", "no-cache")
-                    .header("Connection", "keep-alive")
                     .build()
 
-                httpClient.newCall(request).execute().use { response ->
+                downloadHttpClient.newCall(request).execute().use { response ->
 
                     if (!response.isSuccessful) {
                         val code = response.code
                         val message = "HTTP $code"
 
                         if (
+                            code == 403 ||
+                            code == 404 ||
+                            code == 408 ||
+                            code == 410 ||
+                            code == 429 ||
+                            code == 500 ||
                             code == 502 ||
                             code == 503 ||
-                            code == 504 ||
-                            code == 408 ||
-                            code == 429
+                            code == 504
                         ) {
-                            throw RetryableDownloadException(message)
+                            throw RetryableDownloadException(
+                                "GitHub 下載連結暫時失效：$message"
+                            )
                         }
 
                         throw IOException("伺服器下載失敗：$message")
@@ -2555,6 +2727,10 @@ class MainActivity : Activity() {
                     Thread.sleep(attempt * 1500L)
                 }
 
+            } catch (e: SSLHandshakeException) {
+                destination.delete()
+                throw IOException("HTTPS 憑證驗證失敗：${e.message ?: "伺服器憑證不受信任"}", e)
+
             } catch (e: IOException) {
                 lastError = e
                 destination.delete()
@@ -2632,44 +2808,79 @@ class MainActivity : Activity() {
     // 一般 APK 安裝
     // =====================================================
 
-    private fun openApkInstaller(uri: Uri) {
+    private fun openApkInstaller(uri: Uri, apkFile: File? = null) {
         if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             !packageManager.canRequestPackageInstalls()
         ) {
             pendingInstallUri = uri
 
-            startActivity(
-                Intent(
-                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                    Uri.parse("package:$packageName")
+            try {
+                startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:$packageName")
+                    )
                 )
-            )
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this,
+                    "請到設定開啟 HY 市場的「允許安裝未知應用程式」權限後再安裝。",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
             return
         }
 
-        installApk(uri)
+        installApk(uri, apkFile)
     }
 
-    private fun installApk(uri: Uri) {
+    private fun installApk(uri: Uri, apkFile: File? = null) {
+        val mimeType = "application/vnd.android.package-archive"
+
+        fun buildInstallIntent(action: String, installUri: Uri): Intent {
+            return Intent(action).apply {
+                setDataAndType(installUri, mimeType)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (installUri.scheme == "content") {
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    clipData = android.content.ClipData.newUri(
+                        contentResolver,
+                        "HY APK",
+                        installUri
+                    )
+                }
+            }
+        }
+
         try {
-            val intent = Intent(Intent.ACTION_VIEW)
-
-            intent.setDataAndType(
-                uri,
-                "application/vnd.android.package-archive"
-            )
-
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
             pendingInstallCheck = true
-            startActivity(intent)
+
+            if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.M) {
+                // Android 5.1/6.0 舊版系統安裝器通常以 ACTION_VIEW + file://
+                // 開啟本機 APK；部分舊 TV ROM 不支援 FileProvider content://。
+                val legacyFile = apkFile ?: File(
+                    getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir,
+                    uri.lastPathSegment?.substringAfterLast('/') ?: ""
+                )
+                if (!legacyFile.exists() || legacyFile.length() <= 0L) {
+                    throw IOException("本機 APK 檔案不存在或是空檔")
+                }
+                val fileUri = Uri.fromFile(legacyFile)
+                try {
+                    startActivity(buildInstallIntent(Intent.ACTION_VIEW, fileUri))
+                } catch (fileError: ActivityNotFoundException) {
+                    // 少數舊 ROM 仍可透過 FileProvider URI 開啟安裝器。
+                    startActivity(buildInstallIntent(Intent.ACTION_VIEW, uri))
+                }
+            } else {
+                startActivity(buildInstallIntent(Intent.ACTION_VIEW, uri))
+            }
         } catch (e: Exception) {
             pendingInstallCheck = false
             Toast.makeText(
                 this,
-                "無法開啟安裝畫面：${e.message}",
+                "無法開啟系統安裝程式。請確認裝置有系統 APK 安裝器。原因：${e.message ?: "未知錯誤"}",
                 Toast.LENGTH_LONG
             ).show()
         }
@@ -2703,6 +2914,33 @@ class MainActivity : Activity() {
     // =====================================================
     // 遙控器返回鍵
     // =====================================================
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // Android 5.1 部分 TV WebView 不會取得真正焦點，
+        // 因此只要市場 WebView 顯示中，就由 Activity 優先接管方向鍵。
+        if (::webView.isInitialized &&
+            webView.isShown &&
+            (
+                event.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT ||
+                event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
+                event.keyCode == KeyEvent.KEYCODE_ENTER ||
+                event.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER ||
+                event.keyCode == 160
+            )
+        ) {
+            when (event.action) {
+                KeyEvent.ACTION_DOWN -> {
+                    webView.evaluateJavascript(
+                        "if(window.handleNativeDpadKey){window.handleNativeDpadKey(${event.keyCode});}",
+                        null
+                    )
+                    return true
+                }
+                KeyEvent.ACTION_UP -> return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
 
     override fun onKeyDown(
         keyCode: Int,
