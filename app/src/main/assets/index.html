@@ -622,21 +622,20 @@ return ICON_BASE+encoded+"."+extension+"?v="+ICON_VERSION;
 });
 }
 
-/* 雲端排序：Promise 寫法，支援舊版 WebView */
+/* 雲端排序：完全依照 sort.json，支援舊版 WebView */
 function applyCloudSort(){
 return fetch(SORT_URL,{method:"GET",cache:"no-store"})
 .then(function(response){if(!response.ok)throw new Error("HTTP "+response.status);return response.json();})
 .then(function(data){
 if(!data||!Array.isArray(data.files))throw new Error("排序資料格式不正確");
-const priority=["AirScreen_2.3.1.apk","APKPure_3.17.58.apk","AppDrawer.apk","H_S.apk"];
-const priorityRank=new Map();
-priority.forEach(function(fileName,index){priorityRank.set(fileName,index);});
 const rank=new Map();
-data.files.forEach(function(fileName,index){if(typeof fileName==="string"&&!rank.has(fileName))rank.set(fileName,index+priority.length);});
+data.files.forEach(function(fileName,index){
+if(typeof fileName==="string"&&!rank.has(fileName))rank.set(fileName,index);
+});
 appList=appList.map(function(app,index){return {app:app,index:index};})
 .sort(function(a,b){
-const rankA=priorityRank.has(a.app.fileName)?priorityRank.get(a.app.fileName):(rank.has(a.app.fileName)?rank.get(a.app.fileName):Number.MAX_SAFE_INTEGER);
-const rankB=priorityRank.has(b.app.fileName)?priorityRank.get(b.app.fileName):(rank.has(b.app.fileName)?rank.get(b.app.fileName):Number.MAX_SAFE_INTEGER);
+const rankA=rank.has(a.app.fileName)?rank.get(a.app.fileName):Number.MAX_SAFE_INTEGER;
+const rankB=rank.has(b.app.fileName)?rank.get(b.app.fileName):Number.MAX_SAFE_INTEGER;
 if(rankA!==rankB)return rankA-rankB;
 return a.index-b.index;
 }).map(function(item){return item.app;});
