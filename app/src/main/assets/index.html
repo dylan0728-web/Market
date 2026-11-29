@@ -622,7 +622,7 @@ return ICON_BASE+encoded+"."+extension+"?v="+ICON_VERSION;
 
 /* 預設特殊 APP 排序 */
 function arrangeSpecialApps(){
-const priority=["AirScreen_2.3.1.apk","APKPure_3.17.58.apk","AppDrawer.apk","HG_S.apk"];
+const priority=["AirScreen_2.3.1.apk","APKPure_3.17.58.apk","AppDrawer.apk","H_S.apk"];
 const specialOrder=["D_SSS.apk","KB_SSS.apk","I_SSS.apk","K_SSS.apk","W_SSS.apk"];
 const ordered=priority.concat(specialOrder);
 const orderedSet=new Set(ordered);
@@ -639,7 +639,7 @@ return fetch(SORT_URL,{method:"GET",cache:"no-store"})
 .then(function(response){if(!response.ok)throw new Error("HTTP "+response.status);return response.json();})
 .then(function(data){
 if(!data||!Array.isArray(data.files))throw new Error("排序資料格式不正確");
-const priority=["AirScreen_2.3.1.apk","APKPure_3.17.58.apk","AppDrawer.apk","HG_S.apk"];
+const priority=["AirScreen_2.3.1.apk","APKPure_3.17.58.apk","AppDrawer.apk","H_S.apk"];
 const priorityRank=new Map();
 priority.forEach(function(fileName,index){priorityRank.set(fileName,index);});
 const rank=new Map();
