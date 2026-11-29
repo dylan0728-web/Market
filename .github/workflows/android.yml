@@ -70,6 +70,28 @@ jobs:
           if (!String.prototype.includes) String.prototype.includes = function(value, start) { return this.indexOf(value, start || 0) !== -1; };
           if (!String.prototype.endsWith) String.prototype.endsWith = function(value) { return this.slice(-value.length) === value; };
           if (!Number.MAX_SAFE_INTEGER) Number.MAX_SAFE_INTEGER = 9007199254740991;
+          if (!String.prototype.startsWith) String.prototype.startsWith = function(value, position) { return this.substr(position || 0, String(value).length) === String(value); };
+          if (!Array.prototype.find) Array.prototype.find = function(fn, self) { for (var i=0;i<this.length;i++) if (fn.call(self,this[i],i,this)) return this[i]; };
+          if (!Array.prototype.findIndex) Array.prototype.findIndex = function(fn, self) { for (var i=0;i<this.length;i++) if (fn.call(self,this[i],i,this)) return i; return -1; };
+          if (!Object.keys) Object.keys = function(obj) { var keys=[]; for (var key in obj) if (Object.prototype.hasOwnProperty.call(obj,key)) keys.push(key); return keys; };
+          if (typeof window === "undefined") {}
+          if (typeof Map === "undefined") {
+            window.Map = function MapPolyfill() { this._keys=[]; this._values=[]; };
+            window.Map.prototype.set = function(key,value) { var i=this._keys.indexOf(key); if(i<0){this._keys.push(key);this._values.push(value);}else{this._values[i]=value;} return this; };
+            window.Map.prototype.get = function(key) { var i=this._keys.indexOf(key); return i<0?undefined:this._values[i]; };
+            window.Map.prototype.has = function(key) { return this._keys.indexOf(key)>=0; };
+            window.Map.prototype.delete = function(key) { var i=this._keys.indexOf(key); if(i<0)return false; this._keys.splice(i,1);this._values.splice(i,1);return true; };
+            window.Map.prototype.clear = function() { this._keys=[];this._values=[]; };
+            window.Map.prototype.forEach = function(fn,self) { for(var i=0;i<this._keys.length;i++) fn.call(self,this._values[i],this._keys[i],this); };
+          }
+          if (typeof Set === "undefined") {
+            window.Set = function SetPolyfill(values) { this._values=[]; if(values&&values.forEach){var self=this;values.forEach(function(v){self.add(v);});} };
+            window.Set.prototype.add = function(value) { if(this._values.indexOf(value)<0)this._values.push(value);return this; };
+            window.Set.prototype.has = function(value) { return this._values.indexOf(value)>=0; };
+            window.Set.prototype.delete = function(value) { var i=this._values.indexOf(value);if(i<0)return false;this._values.splice(i,1);return true; };
+            window.Set.prototype.clear = function() { this._values=[]; };
+            window.Set.prototype.forEach = function(fn,self) { this._values.slice().forEach(function(v){fn.call(self,v,v,this);},this); };
+          }
           """
           open("/tmp/hy-market.js", "w", encoding="utf-8").write(polyfills + ";" + js)
           PY
