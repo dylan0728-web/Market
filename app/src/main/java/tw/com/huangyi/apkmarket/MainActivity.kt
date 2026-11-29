@@ -39,6 +39,14 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.net.NetworkInterface
+import java.security.KeyStore
+import java.security.cert.CertificateException
+import java.security.cert.CertificateFactory
+import java.security.cert.X509Certificate
+import javax.net.ssl.SSLContext
+import javax.net.ssl.TrustManager
+import javax.net.ssl.TrustManagerFactory
+import javax.net.ssl.X509TrustManager
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.charset.StandardCharsets
@@ -127,14 +135,57 @@ class MainActivity : Activity() {
             .build()
     }
 
-    // Android 5.1 舊版網路環境：APK 下載固定使用 HTTP/1.1，避開部分舊設備的 HTTP/2 協商逾時
+    // Android 5.1 相容：保留系統 CA，額外補入官方 ISRG Root X1，修正 GitHub Release CDN 的舊系統信任鏈缺漏。
+    // 系統信任失敗時才嘗試 X1 根憑證；OkHttp 預設 HostnameVerifier 不變，不接受任意憑證。
     private val downloadHttpClient by lazy {
+        val systemFactory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
+        systemFactory.init(null as KeyStore?)
+        val systemTrust = systemFactory.trustManagers
+            .filterIsInstance<X509TrustManager>()
+            .firstOrNull() ?: throw IllegalStateException("找不到系統 X509 信任管理器")
+
+        val rootCertificate = assets.open("certs/isrgrootx1.pem").use { input ->
+            CertificateFactory.getInstance("X.509").generateCertificate(input) as X509Certificate
+        }
+        val legacyStore = KeyStore.getInstance(KeyStore.getDefaultType())
+        legacyStore.load(null, null)
+        legacyStore.setCertificateEntry("isrg-root-x1", rootCertificate)
+
+        val legacyFactory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
+        legacyFactory.init(legacyStore)
+        val legacyTrust = legacyFactory.trustManagers
+            .filterIsInstance<X509TrustManager>()
+            .firstOrNull() ?: throw IllegalStateException("無法載入 ISRG Root X1")
+
+        val combinedTrust = object : X509TrustManager {
+            override fun checkClientTrusted(chain: Array<out X509Certificate>, authType: String) {
+                systemTrust.checkClientTrusted(chain, authType)
+            }
+
+            override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String) {
+                try {
+                    systemTrust.checkServerTrusted(chain, authType)
+                } catch (systemError: CertificateException) {
+                    legacyTrust.checkServerTrusted(chain, authType)
+                }
+            }
+
+            override fun getAcceptedIssuers(): Array<X509Certificate> =
+                (systemTrust.acceptedIssuers.asList() + legacyTrust.acceptedIssuers.asList())
+                    .distinctBy { it.subjectX500Principal.name }
+                    .toTypedArray()
+        }
+
+        val sslContext = SSLContext.getInstance("TLS")
+        sslContext.init(null, arrayOf<TrustManager>(combinedTrust), null)
+
         OkHttpClient.Builder()
             .connectTimeout(60, TimeUnit.SECONDS)
             .readTimeout(300, TimeUnit.SECONDS)
             .writeTimeout(60, TimeUnit.SECONDS)
             .callTimeout(0, TimeUnit.SECONDS)
             .protocols(listOf(okhttp3.Protocol.HTTP_1_1))
+            .sslSocketFactory(sslContext.socketFactory, combinedTrust)
             .followRedirects(true)
             .followSslRedirects(true)
             .retryOnConnectionFailure(true)
