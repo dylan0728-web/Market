@@ -1594,6 +1594,25 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun showAppActions(
+            packageName: String,
+            fileName: String,
+            url: String,
+            appName: String,
+            installed: Boolean
+        ) {
+            runOnUiThread {
+                this@MainActivity.showInstalledActions(
+                    packageName,
+                    fileName,
+                    url,
+                    appName,
+                    installed
+                )
+            }
+        }
+
+        @JavascriptInterface
         fun uninstallApp(packageName: String) {
             runOnUiThread { uninstallInstalledApp(packageName) }
         }
@@ -1679,7 +1698,8 @@ class MainActivity : Activity() {
         packageName: String,
         fileName: String,
         url: String,
-        appName: String
+        appName: String,
+        installed: Boolean = true
     ) {
         if (!authorized) {
             Toast.makeText(
@@ -1690,7 +1710,7 @@ class MainActivity : Activity() {
             return
         }
 
-        if (packageName.isBlank() || fileName.isBlank()) {
+        if ((installed && packageName.isBlank()) || fileName.isBlank()) {
             Toast.makeText(
                 this,
                 "應用程式資料不完整",
@@ -1708,7 +1728,7 @@ class MainActivity : Activity() {
             return
         }
 
-        if (!isPackageInstalled(packageName)) {
+        if (installed && !isPackageInstalled(packageName)) {
             Toast.makeText(
                 this,
                 "找不到已安裝的應用程式，正在更新清單",
@@ -1822,16 +1842,31 @@ class MainActivity : Activity() {
             layout.addView(button, params)
         }
 
-        addAction("開啟", 0xFF245B80.toInt()) {
-            launchInstalledApp(packageName)
+        if (installed) {
+            addAction("開啟", 0xFF245B80.toInt()) {
+                launchInstalledApp(packageName)
+            }
+            addAction("重裝", 0xFF286B55.toInt()) {
+                reinstallInstalledApp(packageName, fileName, url)
+            }
+            addAction("卸載", 0xFF853C42.toInt()) {
+                uninstallInstalledApp(packageName)
+            }
+        } else {
+            addAction("安裝", 0xFF286B55.toInt()) {
+                installOrDownloadApk(url, fileName)
+            }
         }
 
-        addAction("重裝", 0xFF286B55.toInt()) {
-            reinstallInstalledApp(packageName, fileName, url)
-        }
-
-        addAction("卸載", 0xFF853C42.toInt()) {
-            uninstallInstalledApp(packageName)
+        addAction("刪除安裝檔", 0xFF5B4650.toInt()) {
+            AlertDialog.Builder(this)
+                .setTitle("刪除安裝檔")
+                .setMessage("確定刪除「$fileName」的下載檔案嗎？不會卸載已安裝的 APP。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("刪除") { _, _ ->
+                    deleteDownloadedApk(fileName)
+                }
+                .show()
         }
 
         dialog.show()
@@ -2350,6 +2385,75 @@ class MainActivity : Activity() {
     // APK 下載：OkHttp 直接下載，避開 DownloadManager
     // =====================================================
 
+    private fun installOrDownloadApk(url: String, fileName: String) {
+        if (!canAccessApk(fileName)) {
+            Toast.makeText(this, "無權限安裝此應用程式", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        val safeName = File(fileName).name
+        val downloadDirectory =
+            getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
+        val apkFile = File(downloadDirectory, safeName)
+
+        if (apkFile.exists() && apkFile.length() > 0L) {
+            try {
+                val info = packageManager.getPackageArchiveInfo(apkFile.absolutePath, 0)
+                    ?: throw IOException("本機安裝檔不是有效的 APK")
+                val expected = prefs.getString("package_$safeName", null)
+                if (!expected.isNullOrBlank() && expected != info.packageName) {
+                    throw IOException("本機 APK 套件名稱不符")
+                }
+                val uri = FileProvider.getUriForFile(
+                    this,
+                    "$packageName.fileprovider",
+                    apkFile
+                )
+                openApkInstaller(uri)
+                return
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this,
+                    "本機安裝檔無法使用，重新下載：\${e.message ?: "未知錯誤"}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+
+        downloadApk(url, safeName)
+    }
+
+    private fun deleteDownloadedApk(fileName: String) {
+        val safeName = File(fileName).name
+        if (safeName.isBlank() || !safeName.endsWith(".apk", true)) {
+            Toast.makeText(this, "安裝檔名稱不正確", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val directory = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
+        val targets = listOf(
+            File(directory, safeName),
+            File(directory, "$safeName.part"),
+            File(directory, "$safeName.bak")
+        )
+        var found = false
+        var failed = false
+        targets.forEach { file ->
+            if (file.exists()) {
+                found = true
+                if (!file.delete()) failed = true
+            }
+        }
+        prefs.edit().remove("package_$safeName").apply()
+
+        val message = when {
+            failed -> "部分安裝檔刪除失敗"
+            found -> "安裝檔已刪除"
+            else -> "沒有可刪除的安裝檔"
+        }
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    }
+
     private fun downloadApk(url: String, fileName: String) {
         if (!canAccessApk(fileName)) {
             Toast.makeText(this, "無權限下載此應用程式", Toast.LENGTH_LONG).show()
@@ -2720,12 +2824,20 @@ class MainActivity : Activity() {
         ) {
             pendingInstallUri = uri
 
-            startActivity(
-                Intent(
-                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                    Uri.parse("package:$packageName")
+            try {
+                startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:$packageName")
+                    )
                 )
-            )
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this,
+                    "請到設定開啟 HY 市場的「允許安裝未知應用程式」權限後再安裝。",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
             return
         }
 
@@ -2743,6 +2855,11 @@ class MainActivity : Activity() {
 
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            intent.clipData = android.content.ClipData.newUri(
+                contentResolver,
+                "HY APK",
+                uri
+            )
 
             pendingInstallCheck = true
             startActivity(intent)
