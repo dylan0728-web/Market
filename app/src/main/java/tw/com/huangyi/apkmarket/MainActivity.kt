@@ -2863,28 +2863,20 @@ class MainActivity : Activity() {
         }
 
         try {
-            // Android TV / Android 5.1 至 Android 7 的系統安裝器，
-            // 通常以 ACTION_VIEW + APK MIME type 啟動最相容。
-            // 新版系統若不接受，再退回 ACTION_INSTALL_PACKAGE。
-            val viewIntent = buildInstallIntent(Intent.ACTION_VIEW)
-            val installIntent = buildInstallIntent(Intent.ACTION_INSTALL_PACKAGE)
-
-            val finalIntent = when {
-                packageManager.resolveActivity(
-                    viewIntent,
-                    PackageManager.MATCH_DEFAULT_ONLY
-                ) != null -> viewIntent
-
-                packageManager.resolveActivity(
-                    installIntent,
-                    PackageManager.MATCH_DEFAULT_ONLY
-                ) != null -> installIntent
-
-                else -> throw ActivityNotFoundException("系統找不到 APK 安裝程式")
-            }
-
+            // 不先使用 resolveActivity()：部分 Android 5.1 TV ROM
+            // 雖有系統安裝器，PackageManager 卻會錯誤回報找不到。
+            // 直接啟動 ACTION_VIEW，只有在真的無法啟動時才退回另一種 action。
             pendingInstallCheck = true
-            startActivity(finalIntent)
+            try {
+                startActivity(buildInstallIntent(Intent.ACTION_VIEW))
+            } catch (firstError: ActivityNotFoundException) {
+                try {
+                    startActivity(buildInstallIntent(Intent.ACTION_INSTALL_PACKAGE))
+                } catch (secondError: Exception) {
+                    pendingInstallCheck = false
+                    throw secondError
+                }
+            }
         } catch (e: Exception) {
             pendingInstallCheck = false
             Toast.makeText(
