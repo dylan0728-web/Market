@@ -339,6 +339,45 @@ button:hover,button:focus{
 (function(){
 "use strict";
 
+/* Android 5.1 舊版 WebView ES5 相容補足：避免 undefined is not a function */
+if (!String.prototype.startsWith) {
+  String.prototype.startsWith = function(search, position) {
+    position = position || 0;
+    return this.substr(position, String(search).length) === String(search);
+  };
+}
+if (!String.prototype.endsWith) {
+  String.prototype.endsWith = function(search, length) {
+    var value = String(this), text = String(search);
+    if (length === undefined || length > value.length) length = value.length;
+    return value.substring(length - text.length, length) === text;
+  };
+}
+if (!String.prototype.includes) {
+  String.prototype.includes = function(search, start) {
+    return String(this).indexOf(String(search), start || 0) !== -1;
+  };
+}
+if (!Array.prototype.includes) {
+  Array.prototype.includes = function(search, start) {
+    return this.indexOf(search, start || 0) !== -1;
+  };
+}
+if (!Array.prototype.find) {
+  Array.prototype.find = function(callback, thisArg) {
+    for (var i = 0; i < this.length; i++) {
+      if (callback.call(thisArg, this[i], i, this)) return this[i];
+    }
+    return undefined;
+  };
+}
+if (!Array.from) {
+  Array.from = function(value) {
+    return Array.prototype.slice.call(value);
+  };
+}
+if (typeof Number.MAX_SAFE_INTEGER === "undefined") Number.MAX_SAFE_INTEGER = 9007199254740991;
+
 /* Android 5.1 舊版 WebView 未必內建 Fetch API，使用 XMLHttpRequest 相容層 */
 if (typeof window.fetch !== "function") {
   window.fetch = function(url, options) {
