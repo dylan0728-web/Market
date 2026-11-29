@@ -2070,12 +2070,17 @@ class MainActivity : Activity() {
 
                 runOnUiThread {
                     activeDownloads.remove(url)
+                    // HG_S.apk 重裝下載期間會回報實際傳輸百分比；
+                    // 下載完成後立即送出完成狀態，清除最後停留的百分比，
+                    // 再進入系統卸載／安裝流程，避免進度條卡在例如 71%。
+                    sendProgress(url, 100, "complete")
                     beginReinstall(packageName, apkFile)
                 }
             } catch (e: Exception) {
                 tempFile.delete()
                 runOnUiThread {
                     activeDownloads.remove(url)
+                    sendProgress(url, 0, "failed")
                     Toast.makeText(
                         this,
                         "重裝檔案下載失敗：${e.message ?: "未知錯誤"}",
