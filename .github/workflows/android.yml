@@ -73,7 +73,8 @@ jobs:
           """
           open("/tmp/hy-market.js", "w", encoding="utf-8").write(polyfills + ";" + js)
           PY
-          npx --yes --package @babel/cli --package @babel/core --package @babel/preset-env babel /tmp/hy-market.js --presets=@babel/preset-env --out-file=/tmp/hy-market-es5.js
+          npm install --no-save --no-package-lock @babel/cli@7 @babel/core@7 @babel/preset-env@7
+          ./node_modules/.bin/babel /tmp/hy-market.js --presets=@babel/preset-env --out-file=/tmp/hy-market-es5.js
           python3 - <<'PY'
           import re
           path = "app/src/main/assets/index.html"
