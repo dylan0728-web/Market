@@ -1980,7 +1980,7 @@ class MainActivity : Activity() {
                 saveApkPackageName(safeName)
                 val apkUri = FileProvider.getUriForFile(
                     this,
-                    "$packageName.fileprovider",
+                    "${this.packageName}.fileprovider",
                     apkFile
                 )
                 runOnUiThread {
@@ -2550,7 +2550,7 @@ class MainActivity : Activity() {
                 }
                 val uri = FileProvider.getUriForFile(
                     this,
-                    "$packageName.fileprovider",
+                    "${this.packageName}.fileprovider",
                     apkFile
                 )
                 openApkInstaller(uri)
@@ -2749,7 +2749,7 @@ class MainActivity : Activity() {
 
                 val uri = FileProvider.getUriForFile(
                     this,
-                    "$packageName.fileprovider",
+                    "${this.packageName}.fileprovider",
                     apkFile
                 )
 
