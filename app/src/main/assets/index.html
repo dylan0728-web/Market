@@ -1183,6 +1183,10 @@ if(keyCode===22)moveSelection(selectedIndex+1,"right");
 else if(keyCode===21)moveSelection(selectedIndex-1,"left");
 else if(keyCode===20)moveSelection(selectedIndex+getGridColumnCount(),"down");
 else if(keyCode===19)moveSelection(selectedIndex-getGridColumnCount(),"up");
+else if(keyCode===23||keyCode===66||keyCode===160){
+const app=appList[selectedIndex];
+if(app)handleAppClick(app);
+}
 };
 
 document.addEventListener("keydown",function(event){
