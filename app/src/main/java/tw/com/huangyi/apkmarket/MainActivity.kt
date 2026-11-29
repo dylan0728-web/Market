@@ -1860,17 +1860,6 @@ class MainActivity : Activity() {
             }
         }
 
-        addAction("刪除安裝檔", 0xFF5B4650.toInt()) {
-            AlertDialog.Builder(this)
-                .setTitle("刪除安裝檔")
-                .setMessage("確定刪除「$fileName」的下載檔案嗎？不會卸載已安裝的 APP。")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("刪除") { _, _ ->
-                    deleteDownloadedApk(fileName)
-                }
-                .show()
-        }
-
         dialog.show()
 
         dialog.window?.apply {
