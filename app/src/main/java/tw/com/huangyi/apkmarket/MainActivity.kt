@@ -1346,7 +1346,7 @@ class MainActivity : Activity() {
                         Toast.LENGTH_SHORT
                     ).show()
 
-                    openApkInstaller(uri)
+                    openApkInstaller(uri, apkFile)
                 }
 
             } catch (e: Exception) {
@@ -2819,7 +2819,7 @@ class MainActivity : Activity() {
     // 一般 APK 安裝
     // =====================================================
 
-    private fun openApkInstaller(uri: Uri) {
+    private fun openApkInstaller(uri: Uri, apkFile: File) {
         if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             !packageManager.canRequestPackageInstalls()
@@ -2843,45 +2843,53 @@ class MainActivity : Activity() {
             return
         }
 
-        installApk(uri)
+        installApk(uri, apkFile)
     }
 
-    private fun installApk(uri: Uri) {
+    private fun installApk(uri: Uri, apkFile: File?) {
         val mimeType = "application/vnd.android.package-archive"
 
-        fun buildInstallIntent(action: String): Intent {
+        fun buildInstallIntent(action: String, installUri: Uri): Intent {
             return Intent(action).apply {
-                setDataAndType(uri, mimeType)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                setDataAndType(installUri, mimeType)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                clipData = android.content.ClipData.newUri(
-                    contentResolver,
-                    "HY APK",
-                    uri
-                )
+                if (installUri.scheme == "content") {
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    clipData = android.content.ClipData.newUri(
+                        contentResolver,
+                        "HY APK",
+                        installUri
+                    )
+                }
             }
         }
 
         try {
-            // 不先使用 resolveActivity()：部分 Android 5.1 TV ROM
-            // 雖有系統安裝器，PackageManager 卻會錯誤回報找不到。
-            // 直接啟動 ACTION_VIEW，只有在真的無法啟動時才退回另一種 action。
             pendingInstallCheck = true
-            try {
-                startActivity(buildInstallIntent(Intent.ACTION_VIEW))
-            } catch (firstError: ActivityNotFoundException) {
-                try {
-                    startActivity(buildInstallIntent(Intent.ACTION_INSTALL_PACKAGE))
-                } catch (secondError: Exception) {
-                    pendingInstallCheck = false
-                    throw secondError
+
+            if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.M) {
+                // Android 5.1/6.0 舊版系統安裝器通常以 ACTION_VIEW + file://
+                // 開啟本機 APK；部分舊 TV ROM 不支援 FileProvider content://。
+                val legacyFile = apkFile
+                    ?: throw IOException("找不到本機 APK 檔案")
+                if (!legacyFile.exists() || legacyFile.length() <= 0L) {
+                    throw IOException("本機 APK 檔案不存在或是空檔")
                 }
+                val fileUri = Uri.fromFile(legacyFile)
+                try {
+                    startActivity(buildInstallIntent(Intent.ACTION_VIEW, fileUri))
+                } catch (fileError: ActivityNotFoundException) {
+                    // 少數舊 ROM 仍可透過 FileProvider URI 開啟安裝器。
+                    startActivity(buildInstallIntent(Intent.ACTION_VIEW, uri))
+                }
+            } else {
+                startActivity(buildInstallIntent(Intent.ACTION_VIEW, uri))
             }
         } catch (e: Exception) {
             pendingInstallCheck = false
             Toast.makeText(
                 this,
-                "無法開啟系統安裝程式。請確認已允許 HY 市場安裝未知應用程式。原因：${e.message ?: "未知錯誤"}",
+                "無法開啟系統安裝程式。請確認裝置有系統 APK 安裝器。原因：${e.message ?: "未知錯誤"}",
                 Toast.LENGTH_LONG
             ).show()
         }
