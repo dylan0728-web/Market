@@ -1,8 +1,10 @@
 package tw.com.huangyi.apkmarket
 
+import android.content.pm.PackageManager
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
@@ -2845,29 +2847,51 @@ class MainActivity : Activity() {
     }
 
     private fun installApk(uri: Uri) {
+        val mimeType = "application/vnd.android.package-archive"
+
+        fun buildInstallIntent(action: String): Intent {
+            return Intent(action).apply {
+                setDataAndType(uri, mimeType)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                clipData = android.content.ClipData.newUri(
+                    contentResolver,
+                    "HY APK",
+                    uri
+                )
+            }
+        }
+
         try {
-            val intent = Intent(Intent.ACTION_VIEW)
-
-            intent.setDataAndType(
-                uri,
-                "application/vnd.android.package-archive"
+            // ACTION_INSTALL_PACKAGE 是 Android 安裝 APK 的專用動作；
+            // 部分舊版 Android TV 不支援時，再退回 ACTION_VIEW。
+            val installIntent = buildInstallIntent(Intent.ACTION_INSTALL_PACKAGE)
+            val installer = packageManager.resolveActivity(
+                installIntent,
+                PackageManager.MATCH_DEFAULT_ONLY
             )
 
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            intent.clipData = android.content.ClipData.newUri(
-                contentResolver,
-                "HY APK",
-                uri
+            val finalIntent = if (installer != null) {
+                installIntent
+            } else {
+                buildInstallIntent(Intent.ACTION_VIEW)
+            }
+
+            val fallback = packageManager.resolveActivity(
+                finalIntent,
+                PackageManager.MATCH_DEFAULT_ONLY
             )
+            if (fallback == null) {
+                throw ActivityNotFoundException("系統找不到 APK 安裝程式")
+            }
 
             pendingInstallCheck = true
-            startActivity(intent)
+            startActivity(finalIntent)
         } catch (e: Exception) {
             pendingInstallCheck = false
             Toast.makeText(
                 this,
-                "無法開啟安裝畫面：${e.message}",
+                "無法開啟系統安裝程式。請確認已允許 HY 市場安裝未知應用程式。原因：${e.message ?: "未知錯誤"}",
                 Toast.LENGTH_LONG
             ).show()
         }
