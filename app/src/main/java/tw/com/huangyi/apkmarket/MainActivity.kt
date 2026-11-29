@@ -2863,26 +2863,24 @@ class MainActivity : Activity() {
         }
 
         try {
-            // ACTION_INSTALL_PACKAGE 是 Android 安裝 APK 的專用動作；
-            // 部分舊版 Android TV 不支援時，再退回 ACTION_VIEW。
+            // Android TV / Android 5.1 至 Android 7 的系統安裝器，
+            // 通常以 ACTION_VIEW + APK MIME type 啟動最相容。
+            // 新版系統若不接受，再退回 ACTION_INSTALL_PACKAGE。
+            val viewIntent = buildInstallIntent(Intent.ACTION_VIEW)
             val installIntent = buildInstallIntent(Intent.ACTION_INSTALL_PACKAGE)
-            val installer = packageManager.resolveActivity(
-                installIntent,
-                PackageManager.MATCH_DEFAULT_ONLY
-            )
 
-            val finalIntent = if (installer != null) {
-                installIntent
-            } else {
-                buildInstallIntent(Intent.ACTION_VIEW)
-            }
+            val finalIntent = when {
+                packageManager.resolveActivity(
+                    viewIntent,
+                    PackageManager.MATCH_DEFAULT_ONLY
+                ) != null -> viewIntent
 
-            val fallback = packageManager.resolveActivity(
-                finalIntent,
-                PackageManager.MATCH_DEFAULT_ONLY
-            )
-            if (fallback == null) {
-                throw ActivityNotFoundException("系統找不到 APK 安裝程式")
+                packageManager.resolveActivity(
+                    installIntent,
+                    PackageManager.MATCH_DEFAULT_ONLY
+                ) != null -> installIntent
+
+                else -> throw ActivityNotFoundException("系統找不到 APK 安裝程式")
             }
 
             pendingInstallCheck = true
