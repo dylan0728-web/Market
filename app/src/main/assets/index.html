@@ -339,6 +339,36 @@ button:hover,button:focus{
 (function(){
 "use strict";
 
+/* Android 5.1 舊版 WebView 未必內建 Fetch API，使用 XMLHttpRequest 相容層 */
+if (typeof window.fetch !== "function") {
+  window.fetch = function(url, options) {
+    options = options || {};
+    return new Promise(function(resolve, reject) {
+      var xhr = new XMLHttpRequest();
+      xhr.open(options.method || "GET", String(url), true);
+      var headers = options.headers || {};
+      Object.keys(headers).forEach(function(name) {
+        try { xhr.setRequestHeader(name, headers[name]); } catch (e) {}
+      });
+      xhr.onreadystatechange = function() {
+        if (xhr.readyState !== 4) return;
+        var status = xhr.status === 1223 ? 204 : xhr.status;
+        resolve({
+          ok: status >= 200 && status < 300,
+          status: status,
+          statusText: xhr.statusText || "",
+          text: function() { return Promise.resolve(xhr.responseText || ""); },
+          json: function() { return Promise.resolve(JSON.parse(xhr.responseText || "")); }
+        });
+      };
+      xhr.onerror = function() { reject(new Error("網路連線失敗")); };
+      xhr.ontimeout = function() { reject(new Error("網路連線逾時")); };
+      try { xhr.send(options.body || null); }
+      catch (e) { reject(e); }
+    });
+  };
+}
+
 const APPS_MANIFEST_URL="https://raw.githubusercontent.com/dylan0728-web/Market/main/apps.json";
 const RELEASE_PREFIX="https://github.com/dylan0728-web/Market/releases/download/";
 const ICON_BASE="https://raw.githubusercontent.com/dylan0728-web/Market/main/icons/";
