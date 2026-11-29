@@ -2930,10 +2930,15 @@ class MainActivity : Activity() {
         ) {
             when (event.action) {
                 KeyEvent.ACTION_DOWN -> {
-                    webView.evaluateJavascript(
-                        "if(window.handleNativeDpadKey){window.handleNativeDpadKey(${event.keyCode});}",
-                        null
-                    )
+                    // 先確保 WebView 持有焦點，再把遙控器按鍵送入網頁；
+                    // post 可避免部分 Android TV WebView 在 dispatch 階段丟失按鍵呼叫。
+                    webView.requestFocus()
+                    webView.post {
+                        webView.evaluateJavascript(
+                            "if(window.handleNativeDpadKey){window.handleNativeDpadKey(${event.keyCode});}",
+                            null
+                        )
+                    }
                     return true
                 }
                 KeyEvent.ACTION_UP -> return true
