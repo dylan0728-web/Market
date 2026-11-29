@@ -1604,7 +1604,8 @@ class MainActivity : Activity() {
             fileName: String,
             url: String,
             appName: String,
-            installed: Boolean
+            installed: Boolean,
+            updateAvailable: Boolean
         ) {
             runOnUiThread {
                 this@MainActivity.showInstalledActions(
@@ -1612,8 +1613,16 @@ class MainActivity : Activity() {
                     fileName,
                     url,
                     appName,
-                    installed
+                    installed,
+                    updateAvailable
                 )
+            }
+        }
+
+        @JavascriptInterface
+        fun updateApp(packageName: String, fileName: String, url: String) {
+            runOnUiThread {
+                updateInstalledApp(packageName, fileName, url)
             }
         }
 
@@ -1704,7 +1713,8 @@ class MainActivity : Activity() {
         fileName: String,
         url: String,
         appName: String,
-        installed: Boolean = true
+        installed: Boolean = true,
+        updateAvailable: Boolean = false
     ) {
         if (!authorized) {
             Toast.makeText(
@@ -1857,6 +1867,11 @@ class MainActivity : Activity() {
             addAction("卸載", 0xFF853C42.toInt()) {
                 uninstallInstalledApp(packageName)
             }
+            if (updateAvailable) {
+                addAction("更新", 0xFF267A9B.toInt()) {
+                    updateInstalledApp(packageName, fileName, url)
+                }
+            }
         } else {
             addAction("安裝", 0xFF286B55.toInt()) {
                 installOrDownloadApk(url, fileName)
@@ -1885,6 +1900,107 @@ class MainActivity : Activity() {
                 layout.getChildAt(2).requestFocus()
             }
         }
+    }
+
+    // 直接更新已安裝 APP：下載新版後交由 Android 安裝器覆蓋安裝，不先卸載。
+    private fun updateInstalledApp(
+        packageName: String,
+        fileName: String,
+        url: String
+    ) {
+        if (!authorized || !canAccessApk(fileName)) {
+            Toast.makeText(this, "目前設備沒有此 APK 的更新權限", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (packageName.isBlank() || !isPackageInstalled(packageName)) {
+            Toast.makeText(this, "找不到目前已安裝的應用程式，請重新整理清單", Toast.LENGTH_LONG).show()
+            refreshInstalledState()
+            return
+        }
+        if (!url.startsWith("https://github.com/dylan0728-web/Market/releases/download/")) {
+            Toast.makeText(this, "更新下載網址不正確", Toast.LENGTH_LONG).show()
+            return
+        }
+        val safeName = File(fileName).name
+        if (safeName.isBlank() || !safeName.endsWith(".apk", true)) {
+            Toast.makeText(this, "APK 檔案名稱不正確", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (activeDownloads.contains(url)) {
+            Toast.makeText(this, "此 APK 正在下載中，請稍候", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        activeDownloads.add(url)
+        sendProgress(url, 0, "downloading")
+        Thread {
+            val directory = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
+            val apkFile = File(directory, safeName)
+            val tempFile = File(directory, "$safeName.update.part")
+            try {
+                downloadWithRetry(url, tempFile, safeName)
+                if (!tempFile.exists() || tempFile.length() <= 0L) {
+                    throw IOException("更新檔案是空的")
+                }
+                val archiveInfo = packageManager.getPackageArchiveInfo(tempFile.absolutePath, 0)
+                    ?: throw IOException("無法讀取新版 APK 套件資訊")
+                if (archiveInfo.packageName != packageName) {
+                    throw IOException("新版 APK 套件不符：${archiveInfo.packageName}")
+                }
+
+                val installedInfo = packageManager.getPackageInfo(packageName, 0)
+                @Suppress("DEPRECATION")
+                val installedCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    installedInfo.longVersionCode
+                } else {
+                    installedInfo.versionCode.toLong()
+                }
+                @Suppress("DEPRECATION")
+                val newCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    archiveInfo.longVersionCode
+                } else {
+                    archiveInfo.versionCode.toLong()
+                }
+                if (newCode <= installedCode) {
+                    throw IOException("下載版本不是較新的版本，已取消更新")
+                }
+
+                val backupFile = File(directory, "$safeName.update.bak")
+                backupFile.delete()
+                if (apkFile.exists() && !apkFile.renameTo(backupFile)) {
+                    throw IOException("無法保留原有 APK 檔案")
+                }
+                if (!tempFile.renameTo(apkFile)) {
+                    tempFile.copyTo(apkFile, overwrite = true)
+                    tempFile.delete()
+                }
+                if (!apkFile.exists() || apkFile.length() <= 0L) {
+                    throw IOException("新版 APK 儲存失敗")
+                }
+                saveApkPackageName(safeName)
+                val apkUri = FileProvider.getUriForFile(
+                    this,
+                    "$packageName.fileprovider",
+                    apkFile
+                )
+                runOnUiThread {
+                    activeDownloads.remove(url)
+                    sendProgress(url, 100, "complete")
+                    openApkInstaller(apkUri, apkFile)
+                }
+            } catch (e: Exception) {
+                tempFile.delete()
+                runOnUiThread {
+                    activeDownloads.remove(url)
+                    sendProgress(url, 0, "failed")
+                    Toast.makeText(
+                        this,
+                        "更新失敗：${e.message ?: "未知錯誤"}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }.start()
     }
 
     private fun isPackageInstalled(packageName: String): Boolean {
