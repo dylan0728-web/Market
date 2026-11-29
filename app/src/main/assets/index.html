@@ -1184,8 +1184,12 @@ else if(keyCode===21)moveSelection(selectedIndex-1,"left");
 else if(keyCode===20)moveSelection(selectedIndex+getGridColumnCount(),"down");
 else if(keyCode===19)moveSelection(selectedIndex-getGridColumnCount(),"up");
 else if(keyCode===23||keyCode===66||keyCode===160){
-const app=appList[selectedIndex];
-if(app)handleAppClick(app);
+/* OK 鍵統一走卡片 click 事件，確保與滑鼠／觸控點擊使用同一條處理流程 */
+const card=appsElement.querySelectorAll(".app")[selectedIndex];
+if(card){
+try{card.focus();}catch(e){}
+card.click();
+}
 }
 };
 
