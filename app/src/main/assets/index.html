@@ -706,11 +706,14 @@ return document.scrollingElement||document.documentElement||document.body;
 }
 
 function getPageScrollTop(){
-return Math.max(
-window.pageYOffset||0,
-document.documentElement?document.documentElement.scrollTop||0:0,
-document.body?document.body.scrollTop||0:0
-);
+/* 優先讀取 WebView 真正的頁面捲動位置；不可取 html/body 最大值，
+   否則舊版 WebView 可能保留另一個節點的舊 scrollTop，往上捲時會誤判。 */
+if(typeof window.pageYOffset==="number")return Math.max(0,window.pageYOffset);
+const scroller=getPageScroller();
+if(scroller&&typeof scroller.scrollTop==="number")return Math.max(0,scroller.scrollTop);
+if(document.documentElement&&typeof document.documentElement.scrollTop==="number")return Math.max(0,document.documentElement.scrollTop);
+if(document.body&&typeof document.body.scrollTop==="number")return Math.max(0,document.body.scrollTop);
+return 0;
 }
 
 function smoothPageScroll(target){
