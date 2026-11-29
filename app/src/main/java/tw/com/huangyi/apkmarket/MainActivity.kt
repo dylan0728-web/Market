@@ -56,6 +56,7 @@ import java.nio.charset.StandardCharsets
 import java.util.Calendar
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import java.util.zip.ZipFile
 import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
@@ -2373,6 +2374,29 @@ class MainActivity : Activity() {
     }
 
     // =====================================================
+    // Android 5.1 相容性備援：確認下載檔案是包含 AndroidManifest.xml 的 APK ZIP 容器。
+    // 不取代系統安裝驗證；只在舊系統 PackageManager 無法讀取套件資訊時使用。
+    private fun hasValidApkContainer(file: File): Boolean {
+        if (!file.isFile || file.length() < 4L) return false
+
+        return try {
+            ZipFile(file).use { zip ->
+                val manifest = zip.getEntry("AndroidManifest.xml") ?: return false
+                if (manifest.isDirectory || manifest.size == 0L) return false
+
+                zip.getInputStream(manifest).use { input ->
+                    val buffer = ByteArray(4096)
+                    while (input.read(buffer) != -1) {
+                        // 讀取完整 Manifest，讓 ZIP CRC/資料錯誤能被發現。
+                    }
+                }
+                true
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     // APK 下載：OkHttp 直接下載，避開 DownloadManager
     // =====================================================
 
@@ -2496,10 +2520,21 @@ class MainActivity : Activity() {
                 val archiveInfo = packageManager.getPackageArchiveInfo(
                     tempFile.absolutePath,
                     0
-                ) ?: throw IOException("下載內容不是有效的 APK")
+                )
 
-                val archivePackageName = archiveInfo.packageName
-                if (archivePackageName.isNullOrBlank()) {
+                // Android 5.1 的舊版 PackageManager 對部分新版 APK 可能無法讀取套件資訊。
+                // 舊系統解析失敗時，改以 ZIP/APK 結構檢查確認檔案不是 HTML 或不完整下載；
+                // 最終是否可安裝，仍交由 Android 系統安裝程式判斷。
+                if (archiveInfo == null) {
+                    if (Build.VERSION.SDK_INT > Build.VERSION_CODES.LOLLIPOP_MR1 ||
+                        !hasValidApkContainer(tempFile)
+                    ) {
+                        throw IOException("下載內容不是有效的 APK")
+                    }
+                }
+
+                val archivePackageName = archiveInfo?.packageName
+                if (archiveInfo != null && archivePackageName.isNullOrBlank()) {
                     throw IOException("無法讀取 APK 套件名稱")
                 }
 
@@ -2507,6 +2542,7 @@ class MainActivity : Activity() {
 
                 if (
                     !expectedPackageName.isNullOrBlank() &&
+                    !archivePackageName.isNullOrBlank() &&
                     expectedPackageName != archivePackageName
                 ) {
                     throw IOException(
@@ -2514,10 +2550,17 @@ class MainActivity : Activity() {
                     )
                 }
 
-                val archiveVersionName = archiveInfo.versionName ?: "未知版本"
+                val archiveVersionName = archiveInfo?.versionName
+                    ?: if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.LOLLIPOP_MR1) {
+                        "版本資訊由系統安裝器確認"
+                    } else {
+                        "未知版本"
+                    }
                 @Suppress("DEPRECATION")
                 val archiveVersionCode =
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    if (archiveInfo == null) {
+                        0L
+                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                         archiveInfo.longVersionCode
                     } else {
                         archiveInfo.versionCode.toLong()
@@ -2546,9 +2589,18 @@ class MainActivity : Activity() {
                     val finalInfo = packageManager.getPackageArchiveInfo(
                         apkFile.absolutePath,
                         0
-                    ) ?: throw IOException("替換後的 APK 驗證失敗")
+                    )
 
-                    if (finalInfo.packageName != archivePackageName) {
+                    if (finalInfo == null) {
+                        if (Build.VERSION.SDK_INT > Build.VERSION_CODES.LOLLIPOP_MR1 ||
+                            !hasValidApkContainer(apkFile)
+                        ) {
+                            throw IOException("替換後的 APK 驗證失敗")
+                        }
+                    } else if (
+                        !archivePackageName.isNullOrBlank() &&
+                        finalInfo.packageName != archivePackageName
+                    ) {
                         throw IOException("替換後 APK 套件名稱不一致")
                     }
 
