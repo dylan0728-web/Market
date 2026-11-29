@@ -2461,6 +2461,7 @@ class MainActivity : Activity() {
                         "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36"
                     )
                     .header("Accept", "application/octet-stream,*/*")
+                    .header("Accept-Encoding", "identity")
                     .header("Cache-Control", "no-cache, no-store, max-age=0")
                     .header("Pragma", "no-cache")
                     .header("Connection", "keep-alive")
@@ -2473,13 +2474,19 @@ class MainActivity : Activity() {
                         val message = "HTTP $code"
 
                         if (
+                            code == 403 ||
+                            code == 404 ||
+                            code == 408 ||
+                            code == 410 ||
+                            code == 429 ||
+                            code == 500 ||
                             code == 502 ||
                             code == 503 ||
-                            code == 504 ||
-                            code == 408 ||
-                            code == 429
+                            code == 504
                         ) {
-                            throw RetryableDownloadException(message)
+                            throw RetryableDownloadException(
+                                "GitHub 下載連結暫時失效：$message"
+                            )
                         }
 
                         throw IOException("伺服器下載失敗：$message")
