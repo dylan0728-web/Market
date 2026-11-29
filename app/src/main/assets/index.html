@@ -886,7 +886,7 @@ selectedIndex=Math.max(0,Math.min(next,appList.length-1));
 updateSelection();
 const card=appsElement.querySelectorAll(".app")[selectedIndex];
 if(card){
-
+try{card.focus({preventScroll:true});}catch(e){try{card.focus();}catch(ignore){}}
 if(selectedIndex!==oldIndex)scrollCardIntoView(card,selectedIndex,direction);
 else if(direction==="up"&&selectedIndex===0)scrollPageToTop();
 }
