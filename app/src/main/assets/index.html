@@ -1019,15 +1019,31 @@ setStatus("");
 
 window.refreshInstalledState=requestMetadata;
 
+/* APK 清單備援：raw.githubusercontent.com 暫時 5xx 時改走 GitHub Contents API */
+function fetchAppsManifest(){
+var apiUrl="https://api.github.com/repos/dylan0728-web/Market/contents/apps.json?ref=main";
+function fallback(){
+return fetch(apiUrl,{method:"GET",headers:{"Accept":"application/vnd.github.raw+json"},cache:"no-store"}).then(function(response){
+if(!response.ok)throw new Error("備援清單 HTTP "+response.status);
+return response.json();
+});
+}
+return fetch(APPS_MANIFEST_URL+"?t="+Date.now(),{method:"GET",headers:{"Accept":"application/json"},cache:"no-store"}).then(function(response){
+if(!response.ok)throw new Error("主要清單 HTTP "+response.status);
+return response.json();
+}).catch(function(primaryError){
+return fallback().catch(function(fallbackError){
+throw new Error("主要清單讀取失敗："+primaryError.message+"；備援清單讀取失敗："+fallbackError.message);
+});
+});
+}
+
 /* 讀取 GitHub Releases：Promise 寫法，支援舊版 WebView */
 function loadApps(){
 if(loading)return;
 loading=true;appList=[];updateStats();appsElement.innerHTML="";setStatus("");
-fetch(APPS_MANIFEST_URL+"?t="+Date.now(),{method:"GET",headers:{"Accept":"application/json"},cache:"no-store"})
-.then(function(response){
-if(!response.ok)throw new Error("雲端 APK 清單讀取錯誤，HTTP "+response.status);
-return response.json();
-})
+fetchAppsManifest()
+
 .then(function(manifest){
 const assets=manifest&&Array.isArray(manifest.apps)?manifest.apps:null;
 if(!assets)throw new Error("apps.json 格式不正確，請先執行 GitHub Actions 更新清單。");
