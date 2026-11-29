@@ -700,14 +700,29 @@ return {version:version,update:update};
 return {version:cloud||"未提供",update:false};
 }
 
-/* 頁面捲動 */
+/* 頁面捲動：依卡片實際位置計算，避免固定列高在不同電視解析度／WebView 下累積誤差 */
 function getPageScroller(){
 return document.scrollingElement||document.documentElement||document.body;
 }
 
+function getPageScrollTop(){
+return Math.max(
+window.pageYOffset||0,
+document.documentElement?document.documentElement.scrollTop||0:0,
+document.body?document.body.scrollTop||0:0
+);
+}
+
 function smoothPageScroll(target){
-const scroller=getPageScroller();
-const maxScroll=Math.max(0,scroller.scrollHeight-(window.innerHeight||document.documentElement.clientHeight));
+const viewportHeight=window.innerHeight||document.documentElement.clientHeight||0;
+const html=document.documentElement;
+const body=document.body;
+const pageHeight=Math.max(
+html?html.scrollHeight:0,
+body?body.scrollHeight:0,
+getPageScroller().scrollHeight||0
+);
+const maxScroll=Math.max(0,pageHeight-viewportHeight);
 target=Math.max(0,Math.min(target,maxScroll));
 window.scrollTo(0,target);
 }
@@ -716,30 +731,23 @@ function scrollPageToTop(){smoothPageScroll(0)}
 
 function scrollCardIntoView(card,index,direction){
 if(!card)return;
-const cards=appsElement.querySelectorAll(".app");
-const scroller=getPageScroller();
-const currentScroll=scroller.scrollTop||window.pageYOffset||document.documentElement.scrollTop||document.body.scrollTop||0;
+const currentScroll=getPageScrollTop();
 const rect=card.getBoundingClientRect();
-const viewportHeight=window.innerHeight||document.documentElement.clientHeight;
+const viewportHeight=window.innerHeight||document.documentElement.clientHeight||0;
 const header=document.querySelector("header");
 const headerBottom=header?header.getBoundingClientRect().bottom:0;
-let rowStep=card.offsetHeight+16;
-if(direction==="up"&&index>=4){
-const previous=cards[index-4];
-if(previous)rowStep=rect.top-previous.getBoundingClientRect().top;
-}else if(direction==="down"&&index+4<cards.length){
-const next=cards[index+4];
-if(next)rowStep=next.getBoundingClientRect().top-rect.top;
-}
+const topLimit=Math.max(12,headerBottom+18);
+const bottomLimit=Math.max(topLimit+80,viewportHeight-36);
 let target=currentScroll;
+
 if(direction==="up"){
 if(index===0){scrollPageToTop();return}
-const upperLimit=Math.max(headerBottom+25,viewportHeight*.25);
-if(rect.top<upperLimit)target=currentScroll-rowStep;
-}else if(direction==="down"&&rect.bottom>viewportHeight*.75){
-target=currentScroll+rowStep;
+if(rect.top<topLimit)target=currentScroll-(topLimit-rect.top);
+}else if(direction==="down"){
+if(rect.bottom>bottomLimit)target=currentScroll+(rect.bottom-bottomLimit);
 }
-if(target!==currentScroll)smoothPageScroll(target);
+
+if(Math.abs(target-currentScroll)>1)smoothPageScroll(target);
 }
 
 /* 下載進度 */
@@ -886,7 +894,7 @@ selectedIndex=Math.max(0,Math.min(next,appList.length-1));
 updateSelection();
 const card=appsElement.querySelectorAll(".app")[selectedIndex];
 if(card){
-try{card.focus({preventScroll:true});}catch(e){try{card.focus();}catch(ignore){}}
+/* 選取框由 .selected 顯示；不呼叫舊版 WebView 的自動捲動 focus，避免與手動捲動互相干擾 */
 if(selectedIndex!==oldIndex)scrollCardIntoView(card,selectedIndex,direction);
 else if(direction==="up"&&selectedIndex===0)scrollPageToTop();
 }
