@@ -907,10 +907,10 @@ class MainActivity : Activity() {
                 // Android 7.0 的 WebView 不套用 App Network Security Config。
                 // 因此 raw.githubusercontent.com 資料改由 OkHttp 取得，
                 // 使用 App 的系統憑證 + 官方 ISRG Root X1 信任設定。
-                if (
-                    request.url.scheme != "https" ||
-                    request.url.host != "raw.githubusercontent.com"
-                ) {
+                val isRawGitHub = request.url.host == "raw.githubusercontent.com"
+                val isManifestApi = request.url.host == "api.github.com" &&
+                    request.url.encodedPath == "/repos/dylan0728-web/Market/contents/apps.json"
+                if (request.url.scheme != "https" || (!isRawGitHub && !isManifestApi)) {
                     return null
                 }
 
@@ -930,6 +930,11 @@ class MainActivity : Activity() {
                         .url(request.url.toString())
                         .get()
                         .header("User-Agent", "HY-App-Market")
+                        .header(
+                            "Accept",
+                            if (isManifestApi) "application/vnd.github.raw+json"
+                            else "application/json"
+                        )
                         .header("Cache-Control", "no-cache")
                         .build()
 
