@@ -73,7 +73,7 @@ jobs:
           """
           open("/tmp/hy-market.js", "w", encoding="utf-8").write(polyfills + ";" + js)
           PY
-          npx --yes esbuild@0.25.5 /tmp/hy-market.js --target=chrome44 --format=iife --outfile=/tmp/hy-market-es5.js
+          npx --yes esbuild@0.25.5 /tmp/hy-market.js --target=chrome44 --supported:const-and-let=false --format=iife --outfile=/tmp/hy-market-es5.js
           python3 - <<'PY'
           import re
           path = "app/src/main/assets/index.html"
