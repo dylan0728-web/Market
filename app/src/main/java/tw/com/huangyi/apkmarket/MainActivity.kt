@@ -2926,6 +2926,26 @@ class MainActivity : Activity() {
     // 遙控器返回鍵
     // =====================================================
 
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (::webView.isInitialized &&
+            webView.isShown &&
+            webView.hasFocus() &&
+            event.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT
+        ) {
+            when (event.action) {
+                KeyEvent.ACTION_DOWN -> {
+                    webView.evaluateJavascript(
+                        "if(window.handleNativeDpadKey){window.handleNativeDpadKey(${event.keyCode});}",
+                        null
+                    )
+                    return true
+                }
+                KeyEvent.ACTION_UP -> return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onKeyDown(
         keyCode: Int,
         event: KeyEvent?
