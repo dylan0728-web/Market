@@ -127,6 +127,20 @@ class MainActivity : Activity() {
             .build()
     }
 
+    // Android 5.1 舊版網路環境：APK 下載固定使用 HTTP/1.1，避開部分舊設備的 HTTP/2 協商逾時
+    private val downloadHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(60, TimeUnit.SECONDS)
+            .readTimeout(300, TimeUnit.SECONDS)
+            .writeTimeout(60, TimeUnit.SECONDS)
+            .callTimeout(0, TimeUnit.SECONDS)
+            .protocols(listOf(okhttp3.Protocol.HTTP_1_1))
+            .followRedirects(true)
+            .followSslRedirects(true)
+            .retryOnConnectionFailure(true)
+            .build()
+    }
+
     private val authorizationHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
@@ -2436,25 +2450,9 @@ class MainActivity : Activity() {
             try {
                 destination.delete()
 
-                val requestUrl =
-                    if (url.startsWith(
-                            "https://github.com/dylan0728-web/Market/releases/download/"
-                        )
-                    ) {
-                        Uri.parse(url)
-                            .buildUpon()
-                            .appendQueryParameter(
-                                "hy_refresh",
-                                System.currentTimeMillis().toString()
-                            )
-                            .build()
-                            .toString()
-                    } else {
-                        url
-                    }
-
+                // 使用清單提供的原始 Release URL，不附加自訂查詢參數，避免干擾 GitHub 轉址與 CDN 簽名
                 val request = Request.Builder()
-                    .url(requestUrl)
+                    .url(url)
                     .get()
                     .header(
                         "User-Agent",
@@ -2464,10 +2462,9 @@ class MainActivity : Activity() {
                     .header("Accept-Encoding", "identity")
                     .header("Cache-Control", "no-cache, no-store, max-age=0")
                     .header("Pragma", "no-cache")
-                    .header("Connection", "keep-alive")
                     .build()
 
-                httpClient.newCall(request).execute().use { response ->
+                downloadHttpClient.newCall(request).execute().use { response ->
 
                     if (!response.isSuccessful) {
                         val code = response.code
