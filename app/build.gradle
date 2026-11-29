@@ -18,8 +18,8 @@ android {
         applicationId 'tw.com.huangyi.apkmarket'
         minSdk 22
         targetSdk 28
-        versionCode 10
-        versionName '1.1'
+        versionCode 11
+        versionName '1.2'
         buildConfigField 'boolean', 'HY_TEST_BUILD', hyTestBuild ? 'true' : 'false'
     }
 
