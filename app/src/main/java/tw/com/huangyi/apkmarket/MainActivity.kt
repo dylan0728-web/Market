@@ -972,12 +972,14 @@ class MainActivity : Activity() {
 
                 // 舊版 WebView 可能不信任 GitHub Raw / jsDelivr 的 ISRG Root X1 鏈。
                 // 改由具備系統 CA + 官方 ISRG Root X1 的 OkHttp 取得，仍保留主機名稱驗證。
-                val isRawGitHub = request.url.host == "raw.githubusercontent.com"
-                val isManifestApi = request.url.host == "api.github.com" &&
-                    request.url.encodedPath == "/repos/dylan0728-web/Market/contents/apps.json"
+                val requestHost = request.url.host.orEmpty()
+                val requestPath = request.url.encodedPath.orEmpty()
+                val isRawGitHub = requestHost == "raw.githubusercontent.com"
+                val isManifestApi = requestHost == "api.github.com" &&
+                    requestPath == "/repos/dylan0728-web/Market/contents/apps.json"
                 val cdnPrefix = "/gh/dylan0728-web/Market@main/"
-                val isJsDelivr = request.url.host == "cdn.jsdelivr.net" &&
-                    request.url.encodedPath.startsWith(cdnPrefix)
+                val isJsDelivr = requestHost == "cdn.jsdelivr.net" &&
+                    requestPath.startsWith(cdnPrefix)
                 if (request.url.scheme != "https" ||
                     (!isRawGitHub && !isManifestApi && !isJsDelivr)
                 ) {
@@ -998,7 +1000,7 @@ class MainActivity : Activity() {
                 return try {
                     val upstreamUrl = if (isJsDelivr) {
                         val assetPath = Uri.decode(
-                            request.url.encodedPath.substringAfter(cdnPrefix)
+                            requestPath.substringAfter(cdnPrefix)
                         )
                         "https://raw.githubusercontent.com/dylan0728-web/Market/main/" +
                             Uri.encode(assetPath, "/")
