@@ -706,13 +706,14 @@ return document.scrollingElement||document.documentElement||document.body;
 }
 
 function getPageScrollTop(){
-/* 優先讀取 WebView 真正的頁面捲動位置；不可取 html/body 最大值，
-   否則舊版 WebView 可能保留另一個節點的舊 scrollTop，往上捲時會誤判。 */
-if(typeof window.pageYOffset==="number")return Math.max(0,window.pageYOffset);
+/* 本頁由 html 設定 overflow-y:auto；舊版 Android WebView 的 pageYOffset
+   可能固定回報 0，因此優先讀取真正承載捲動的 documentElement。 */
+const root=document.documentElement;
+if(root&&typeof root.scrollTop==="number"&&root.scrollTop>0)return root.scrollTop;
 const scroller=getPageScroller();
-if(scroller&&typeof scroller.scrollTop==="number")return Math.max(0,scroller.scrollTop);
-if(document.documentElement&&typeof document.documentElement.scrollTop==="number")return Math.max(0,document.documentElement.scrollTop);
-if(document.body&&typeof document.body.scrollTop==="number")return Math.max(0,document.body.scrollTop);
+if(scroller&&typeof scroller.scrollTop==="number"&&scroller.scrollTop>0)return scroller.scrollTop;
+if(document.body&&typeof document.body.scrollTop==="number"&&document.body.scrollTop>0)return document.body.scrollTop;
+if(typeof window.pageYOffset==="number")return Math.max(0,window.pageYOffset);
 return 0;
 }
 
@@ -744,7 +745,8 @@ const bottomLimit=Math.max(topLimit+80,viewportHeight-36);
 let target=currentScroll;
 
 if(direction==="up"){
-if(index===0){scrollPageToTop();return}
+/* 往上移動只依目標卡片超出上方可視範圍的距離微調，
+   不因選取索引為 0 就直接將整頁拉回頂端。 */
 if(rect.top<topLimit)target=currentScroll-(topLimit-rect.top);
 }else if(direction==="down"){
 if(rect.bottom>bottomLimit)target=currentScroll+(rect.bottom-bottomLimit);
