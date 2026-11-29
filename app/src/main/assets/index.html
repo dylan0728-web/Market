@@ -128,9 +128,9 @@ h1{
  width:calc((100% - 64px)/4);min-width:0;margin:8px;
 }
 .app{
- position:relative;width:100%;height:calc((100vw - 140px)/4);aspect-ratio:1/1;min-width:0;min-height:220px;
+ position:relative;width:100%;height:calc((100vw - 140px)/4);min-width:0;min-height:220px;
  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
- gap:8px;padding:20px 12px 48px;
+ padding:20px 12px 48px;
  background:
  linear-gradient(145deg,rgba(20,45,72,.98),rgba(6,15,29,.99));
  border:1px solid rgba(78,160,220,.34);
@@ -159,7 +159,7 @@ h1{
 }
 .app-icon{
  position:relative;z-index:1;
- width:34%;max-width:92px;aspect-ratio:1/1;flex-shrink:0;margin-bottom:8px;
+ width:34%;height:72px;max-width:92px;flex-shrink:0;margin-bottom:8px;
  border-radius:12px;
  background:linear-gradient(145deg,#315c82,#12243c);
  border:1px solid rgba(120,210,255,.38);
@@ -226,7 +226,7 @@ h1{
  padding:20px;z-index:10;
 }
 .dialog-box{
- width:min(360px,100%);
+ width:360px;max-width:100%;
  background:linear-gradient(145deg,#163452,#071426);
  border:1px solid rgba(65,210,255,.58);
  border-radius:7px;padding:22px;text-align:center;
@@ -235,7 +235,7 @@ h1{
 }
 .dialog-box h2{font-size:20px;margin:0 0 10px;color:#effaff;text-shadow:0 0 12px #168cff}
 .dialog-box p{color:#b9d2e8;overflow-wrap:anywhere}
-.dialog-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:20px}
+.dialog-actions{display:flex;justify-content:center;flex-wrap:wrap;margin-top:20px}
 button{
  background:linear-gradient(145deg,rgba(27,112,166,.75),rgba(9,35,66,.96));
  color:#fff;border:1px solid rgba(85,205,255,.42);
@@ -248,7 +248,7 @@ button:hover,button:focus{
  border-color:#62e7ff;outline:2px solid rgba(98,231,255,.2);
  box-shadow:0 0 20px rgba(63,190,255,.32);
 }
-.dialog-actions button{min-width:85px}
+.dialog-actions button{min-width:85px;margin:5px}
 
 /* 平板與電視盒：標題、統計三格、MAC 全部同列，統計欄位自動縮小 */
 @media(max-width:1000px){
@@ -739,7 +739,7 @@ if(direction==="up"){
 if(index===0){scrollPageToTop();return}
 const upperLimit=Math.max(headerBottom+25,viewportHeight*.25);
 if(rect.top<upperLimit){
-const rowStep=card.offsetHeight+(parseFloat(getComputedStyle(appsElement).rowGap)||18);
+const rowStep=card.offsetHeight+16;
 target=currentScroll-rowStep;
 }
 }else if(direction==="down"&&rect.bottom>viewportHeight*.75){
@@ -893,7 +893,7 @@ selectedIndex=Math.max(0,Math.min(next,appList.length-1));
 updateSelection();
 const card=appsElement.querySelectorAll(".app")[selectedIndex];
 if(card){
-try{card.focus({preventScroll:true})}catch(e){card.focus()}
+
 if(selectedIndex!==oldIndex)scrollCardIntoView(card,selectedIndex,direction);
 else if(direction==="up"&&selectedIndex===0)scrollPageToTop();
 }
@@ -905,24 +905,21 @@ if(app.downloadActive){
 setStatus("此 APK 正在下載，請稍候。");
 return;
 }
-if(app.installed===true&&app.packageName){
-if(window.AndroidMarket&&typeof window.AndroidMarket.showInstalledActions==="function"){
+if(window.AndroidMarket&&typeof window.AndroidMarket.showAppActions==="function"){
 try{
-window.AndroidMarket.showInstalledActions(
-app.packageName,
+window.AndroidMarket.showAppActions(
+app.packageName||"",
 app.fileName,
 app.url,
-app.appName||app.name
+app.appName||app.name,
+app.installed===true&&!!app.packageName
 );
 }catch(e){
-setStatus("開啟原生操作選單失敗："+e.message);
+setStatus("開啟操作選單失敗："+e.message);
 }
 }else{
-setStatus("無法呼叫 Android 原生操作選單，請確認已安裝新版 HY 市場。");
+setStatus("無法呼叫原生操作選單，請確認已使用 HY 市場開啟。");
 }
-return;
-}
-downloadApp(app);
 }
 
 function closeDialog(){
