@@ -43,8 +43,10 @@ header,#apps,#dialog{position:relative;z-index:1}
 header{
  /* Android 7 WebView 不完整支援 CSS Grid，改用 Flex 保留原始兩層標頭 */
  display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;
- margin-bottom:18px;width:100%;\nheader>div:first-child{margin-right:12px}\nheader>.stats{margin-right:12px}
+ margin-bottom:18px;width:100%;
 }
+header>div:first-child{margin-right:12px}
+header>.stats{margin-right:12px}
 header>div:first-child{order:1;flex:0 0 240px;min-width:0}
 header>.stats{order:2;flex:1 1 0;width:auto;max-width:none;min-width:0}
 #macInfo{order:3;flex:0 0 auto}
