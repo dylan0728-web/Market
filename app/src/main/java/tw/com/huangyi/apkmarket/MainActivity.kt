@@ -2846,7 +2846,7 @@ class MainActivity : Activity() {
         installApk(uri, apkFile)
     }
 
-    private fun installApk(uri: Uri, apkFile: File?) {
+    private fun installApk(uri: Uri, apkFile: File? = null) {
         val mimeType = "application/vnd.android.package-archive"
 
         fun buildInstallIntent(action: String, installUri: Uri): Intent {
