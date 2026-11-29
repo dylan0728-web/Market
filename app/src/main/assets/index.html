@@ -42,8 +42,8 @@ body:after{
 header,#apps,#dialog{position:relative;z-index:1}
 header{
  /* Android 7 WebView 不完整支援 CSS Grid，改用 Flex 保留原始兩層標頭 */
- display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px;
- margin-bottom:18px;width:100%;
+ display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;
+ margin-bottom:18px;width:100%;\nheader>div:first-child{margin-right:12px}\nheader>.stats{margin-right:12px}
 }
 header>div:first-child{order:1;flex:0 0 240px;min-width:0}
 header>.stats{order:2;flex:1 1 0;width:auto;max-width:none;min-width:0}
@@ -256,17 +256,17 @@ button:hover,button:focus{
  header>div:first-child{flex:0 0 205px;min-width:0}
  header>.stats{flex:1 1 0;max-width:none;min-width:0}
  #macInfo{margin:0;padding:9px 10px;font-size:15px}
- .stat{padding:7px 8px;gap:6px}
- .stat-icon{width:25px;height:25px;flex-basis:25px;font-size:16px}
+ .stat{padding:7px 8px}
+ .stat-icon{width:25px;height:25px;flex-basis:25px;font-size:16px;margin-right:6px}
  .stat-label{font-size:10px}
  .stat-number{font-size:20px}
 }
 @media(max-width:700px){
  /* Android 7.0：標題、三格統計、MAC 同列及四欄卡片 */
  body{padding:18px 20px}
- header{display:flex;flex-wrap:nowrap;gap:6px;align-items:center}
- header>div:first-child{order:1;flex:0 0 170px;min-width:0}
- header>.stats{order:2;display:flex;flex:1 1 0;flex-direction:row;flex-wrap:nowrap;justify-content:flex-start;align-items:stretch;width:auto;max-width:none;min-width:0}
+ header{display:flex;flex-wrap:nowrap;align-items:center}
+ header>div:first-child{order:1;flex:0 0 170px;min-width:0;margin-right:6px}
+ header>.stats{order:2;display:flex;flex:1 1 0;flex-direction:row;flex-wrap:nowrap;justify-content:flex-start;align-items:stretch;width:auto;max-width:none;min-width:0;margin-right:6px}
  #macInfo{order:3;flex:0 0 auto;margin:0;padding:7px 8px;font-size:12px}
  .stats>.stat{flex:0 0 calc((100% - 12px)/3);width:calc((100% - 12px)/3);height:62px;min-height:62px;padding:6px 5px;margin-right:6px}
  .stats>.stat:last-child{margin-right:0}
@@ -620,19 +620,6 @@ return ICON_BASE+encoded+"."+extension+"?v="+ICON_VERSION;
 });
 }
 
-/* 預設特殊 APP 排序 */
-function arrangeSpecialApps(){
-const priority=["AirScreen_2.3.1.apk","APKPure_3.17.58.apk","AppDrawer.apk","H_S.apk"];
-const specialOrder=["D_SSS.apk","KB_SSS.apk","I_SSS.apk","K_SSS.apk","W_SSS.apk"];
-const ordered=priority.concat(specialOrder);
-const orderedSet=new Set(ordered);
-const orderedApps=ordered.map(fileName=>appList.find(app=>app.fileName===fileName)).filter(Boolean);
-if(!orderedApps.length)return;
-const firstIndex=appList.findIndex(app=>orderedSet.has(app.fileName));
-appList=appList.filter(app=>!orderedSet.has(app.fileName));
-appList.splice(firstIndex<0?0:firstIndex,0,...orderedApps);
-}
-
 /* 雲端排序：Promise 寫法，支援舊版 WebView */
 function applyCloudSort(){
 return fetch(SORT_URL,{method:"GET",cache:"no-store"})
@@ -653,7 +640,7 @@ return a.index-b.index;
 }).map(function(item){return item.app;});
 return true;
 })
-.catch(function(){arrangeSpecialApps();return false;});
+.catch(function(e){console.warn("雲端排序讀取失敗，保留清單原始順序：",e);return false;});
 }
 
 /* 雲端版本資料讀取 */
@@ -719,31 +706,36 @@ return document.scrollingElement||document.documentElement||document.body;
 
 function smoothPageScroll(target){
 const scroller=getPageScroller();
-const maxScroll=Math.max(0,scroller.scrollHeight-window.innerHeight);
+const maxScroll=Math.max(0,scroller.scrollHeight-(window.innerHeight||document.documentElement.clientHeight));
 target=Math.max(0,Math.min(target,maxScroll));
-window.scrollTo({top:target,left:0,behavior:"auto"});
+window.scrollTo(0,target);
 }
 
 function scrollPageToTop(){smoothPageScroll(0)}
 
 function scrollCardIntoView(card,index,direction){
 if(!card)return;
+const cards=appsElement.querySelectorAll(".app");
 const scroller=getPageScroller();
 const currentScroll=scroller.scrollTop||window.pageYOffset||document.documentElement.scrollTop||document.body.scrollTop||0;
 const rect=card.getBoundingClientRect();
 const viewportHeight=window.innerHeight||document.documentElement.clientHeight;
 const header=document.querySelector("header");
 const headerBottom=header?header.getBoundingClientRect().bottom:0;
+let rowStep=card.offsetHeight+16;
+if(direction==="up"&&index>=4){
+const previous=cards[index-4];
+if(previous)rowStep=rect.top-previous.getBoundingClientRect().top;
+}else if(direction==="down"&&index+4<cards.length){
+const next=cards[index+4];
+if(next)rowStep=next.getBoundingClientRect().top-rect.top;
+}
 let target=currentScroll;
 if(direction==="up"){
 if(index===0){scrollPageToTop();return}
 const upperLimit=Math.max(headerBottom+25,viewportHeight*.25);
-if(rect.top<upperLimit){
-const rowStep=card.offsetHeight+16;
-target=currentScroll-rowStep;
-}
+if(rect.top<upperLimit)target=currentScroll-rowStep;
 }else if(direction==="down"&&rect.bottom>viewportHeight*.75){
-const rowStep=card.offsetHeight+16;
 target=currentScroll+rowStep;
 }
 if(target!==currentScroll)smoothPageScroll(target);
