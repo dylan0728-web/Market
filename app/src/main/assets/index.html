@@ -899,6 +899,28 @@ if(app.downloadActive){
 setStatus("此 APK 正在下載，請稍候。");
 return;
 }
+const installed=app.installed===true&&!!app.packageName;
+if(!installed){
+if(!app.url||!app.fileName){
+setStatus("APK 下載資料不完整。");
+return;
+}
+if(window.AndroidMarket&&typeof window.AndroidMarket.startDownload==="function"){
+try{
+app.downloadActive=true;
+app.downloadPercent=0;
+app.downloadState="downloading";
+renderApps();
+window.AndroidMarket.startDownload(app.url,app.fileName);
+}catch(e){
+app.downloadActive=false;
+setStatus("下載功能啟動失敗："+e.message);
+}
+}else{
+setStatus("無法連接 Android 下載功能，請確認已使用 HY 市場開啟。");
+}
+return;
+}
 if(window.AndroidMarket&&typeof window.AndroidMarket.showAppActions==="function"){
 try{
 window.AndroidMarket.showAppActions(
@@ -906,7 +928,7 @@ app.packageName||"",
 app.fileName,
 app.url,
 app.appName||app.name,
-app.installed===true&&!!app.packageName
+true
 );
 }catch(e){
 setStatus("開啟操作選單失敗："+e.message);
