@@ -9,6 +9,7 @@ on:
       - android7-compat-test
       - android7-compat-work
       - android7-compat-release
+      - test/splash-6s
 
 permissions:
   contents: write
