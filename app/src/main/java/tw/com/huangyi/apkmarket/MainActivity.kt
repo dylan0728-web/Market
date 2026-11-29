@@ -2819,7 +2819,7 @@ class MainActivity : Activity() {
     // 一般 APK 安裝
     // =====================================================
 
-    private fun openApkInstaller(uri: Uri, apkFile: File) {
+    private fun openApkInstaller(uri: Uri, apkFile: File? = null) {
         if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             !packageManager.canRequestPackageInstalls()
@@ -2870,8 +2870,10 @@ class MainActivity : Activity() {
             if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.M) {
                 // Android 5.1/6.0 舊版系統安裝器通常以 ACTION_VIEW + file://
                 // 開啟本機 APK；部分舊 TV ROM 不支援 FileProvider content://。
-                val legacyFile = apkFile
-                    ?: throw IOException("找不到本機 APK 檔案")
+                val legacyFile = apkFile ?: File(
+                    getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir,
+                    uri.lastPathSegment?.substringAfterLast('/') ?: ""
+                )
                 if (!legacyFile.exists() || legacyFile.length() <= 0L) {
                     throw IOException("本機 APK 檔案不存在或是空檔")
                 }
