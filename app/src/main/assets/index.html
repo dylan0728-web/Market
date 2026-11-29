@@ -743,7 +743,7 @@ const rowStep=card.offsetHeight+16;
 target=currentScroll-rowStep;
 }
 }else if(direction==="down"&&rect.bottom>viewportHeight*.75){
-const rowStep=card.offsetHeight+(parseFloat(getComputedStyle(appsElement).rowGap)||18);
+const rowStep=card.offsetHeight+16;
 target=currentScroll+rowStep;
 }
 if(target!==currentScroll)smoothPageScroll(target);
@@ -927,7 +927,7 @@ dialog.style.display="none";
 currentApp=null;
 const card=appsElement.querySelectorAll(".app")[selectedIndex];
 if(card){
-try{card.focus({preventScroll:true})}catch(e){card.focus()}
+
 }
 }
 
