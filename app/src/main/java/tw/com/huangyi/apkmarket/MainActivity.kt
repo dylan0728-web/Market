@@ -970,13 +970,17 @@ class MainActivity : Activity() {
                 val localResponse = webViewAssetLoader.shouldInterceptRequest(request.url)
                 if (localResponse != null) return localResponse
 
-                // Android 7.0 的 WebView 不套用 App Network Security Config。
-                // 因此 raw.githubusercontent.com 資料改由 OkHttp 取得，
-                // 使用 App 的系統憑證 + 官方 ISRG Root X1 信任設定。
+                // 舊版 WebView 可能不信任 GitHub Raw / jsDelivr 的 ISRG Root X1 鏈。
+                // 改由具備系統 CA + 官方 ISRG Root X1 的 OkHttp 取得，仍保留主機名稱驗證。
                 val isRawGitHub = request.url.host == "raw.githubusercontent.com"
                 val isManifestApi = request.url.host == "api.github.com" &&
                     request.url.encodedPath == "/repos/dylan0728-web/Market/contents/apps.json"
-                if (request.url.scheme != "https" || (!isRawGitHub && !isManifestApi)) {
+                val cdnPrefix = "/gh/dylan0728-web/Market@main/"
+                val isJsDelivr = request.url.host == "cdn.jsdelivr.net" &&
+                    request.url.encodedPath.startsWith(cdnPrefix)
+                if (request.url.scheme != "https" ||
+                    (!isRawGitHub && !isManifestApi && !isJsDelivr)
+                ) {
                     return null
                 }
 
@@ -992,19 +996,29 @@ class MainActivity : Activity() {
                 }
 
                 return try {
+                    val upstreamUrl = if (isJsDelivr) {
+                        val assetPath = Uri.decode(
+                            request.url.encodedPath.substringAfter(cdnPrefix)
+                        )
+                        "https://api.github.com/repos/dylan0728-web/Market/contents/" +
+                            Uri.encode(assetPath, "/") + "?ref=main"
+                    } else {
+                        request.url.toString()
+                    }
+
                     val upstreamRequest = Request.Builder()
-                        .url(request.url.toString())
+                        .url(upstreamUrl)
                         .get()
                         .header("User-Agent", "HY-App-Market")
                         .header(
                             "Accept",
-                            if (isManifestApi) "application/vnd.github.raw+json"
+                            if (isManifestApi || isJsDelivr) "application/vnd.github.raw+json"
                             else "application/json"
                         )
                         .header("Cache-Control", "no-cache")
                         .build()
 
-                    httpClient.newCall(upstreamRequest).execute().use { response ->
+                    downloadHttpClient.newCall(upstreamRequest).execute().use { response ->
                         val responseBody = response.body
                         val bytes = responseBody?.bytes() ?: ByteArray(0)
                         val contentType = responseBody?.contentType()
