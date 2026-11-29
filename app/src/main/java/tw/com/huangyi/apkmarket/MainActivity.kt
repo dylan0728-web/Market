@@ -2927,9 +2927,10 @@ class MainActivity : Activity() {
     // =====================================================
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // Android 5.1 部分 TV WebView 不會取得真正焦點，
+        // 因此只要市場 WebView 顯示中，就由 Activity 優先接管方向鍵。
         if (::webView.isInitialized &&
             webView.isShown &&
-            webView.hasFocus() &&
             event.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT
         ) {
             when (event.action) {
