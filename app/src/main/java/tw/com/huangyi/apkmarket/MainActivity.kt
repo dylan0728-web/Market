@@ -2754,163 +2754,39 @@ class MainActivity : Activity() {
 
 
 // 六秒 HY Q版開場動畫：原生 Canvas，Android 6.0+ 相容，不依賴影片解碼
-private class HYStartupView(context: Context) : View(context) {
-    private val startTime = SystemClock.uptimeMillis()
-    private val d = resources.displayMetrics.density
-    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val stars = Array(70) { i ->
-        floatArrayOf(((i * 73 + 17) % 997) / 997f, ((i * 137 + 31) % 991) / 991f, (1 + i % 3) * d, i * 0.71f)
+private class HYStartupView(context: Context) : android.widget.FrameLayout(context) {
+    private val splashImage = android.widget.ImageView(context)
+
+    init {
+        setBackgroundColor(0xFF0759D8.toInt())
+        splashImage.apply {
+            setImageResource(R.drawable.hy_splash_art)
+            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+            contentDescription = "HY 應用市場開場畫面"
+        }
+        addView(
+            splashImage,
+            android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        )
+        animatePulse()
     }
 
-    override fun onDraw(c: Canvas) {
-        super.onDraw(c)
-        val elapsed = SystemClock.uptimeMillis() - startTime
-        val t = (elapsed / 6000f).coerceIn(0f, 1f)
-        val w = width.toFloat()
-        val h = height.toFloat()
-        if (w <= 0f || h <= 0f) return
-
-        p.shader = LinearGradient(0f, 0f, w, h,
-            intArrayOf(0xFF061A55.toInt(), 0xFF0877D9.toInt(), 0xFF03133F.toInt()),
-            null, Shader.TileMode.CLAMP)
-        c.drawRect(0f, 0f, w, h, p)
-        p.shader = null
-
-        // 星空與閃光
-        for (st in stars) {
-            val twinkle = 0.45f + 0.55f * kotlin.math.abs(kotlin.math.sin(elapsed / 380f + st[3]))
-            p.color = android.graphics.Color.argb((230 * twinkle).toInt(), 205, 235, 255)
-            c.drawCircle(st[0] * w, st[1] * h, st[2] * twinkle, p)
-        }
-
-        val cx = w * 0.5f
-        val unit = minOf(w / 900f, h / 500f).coerceAtLeast(0.45f)
-        val bob = kotlin.math.sin(elapsed / 260f) * 5f * d
-        val reveal = ((t - 0.04f) / 0.30f).coerceIn(0f, 1f)
-        val scale = 0.78f + 0.22f * (reveal * reveal * (3f - 2f * reveal))
-
-        // 背後光暈與能量圓環
-        p.shader = RadialGradient(cx, h * 0.43f, h * 0.48f,
-            intArrayOf(0x6648CFFF, 0x2241AFFF, 0x0041AFFF), null, Shader.TileMode.CLAMP)
-        c.drawCircle(cx, h * 0.43f, h * 0.48f, p)
-        p.shader = null
-        p.style = Paint.Style.STROKE
-        p.strokeWidth = 2.2f * d
-        p.color = 0x8849DFFF.toInt()
-        c.drawOval(cx - w * 0.39f, h * 0.73f, cx + w * 0.39f, h * 0.91f, p)
-        p.style = Paint.Style.FILL
-
-        c.save()
-        c.translate(cx, h * 0.40f + bob)
-        c.scale(unit * scale, unit * scale)
-
-        // 左右漂浮的應用圖示
-        drawAppIcon(c, -285f, -75f, 38f, 0xFF20D98A.toInt(), 0)
-        drawAppIcon(c, 285f, -100f, 38f, 0xFFFF5C91.toInt(), 1)
-        drawAppIcon(c, -250f, 105f, 34f, 0xFFFFB33E.toInt(), 2)
-        drawAppIcon(c, 260f, 95f, 34f, 0xFF9B69FF.toInt(), 3)
-
-        // 機器人身體
-        p.setShadowLayer(18f, 0f, 8f, 0x66001855)
-        p.color = 0xFFEAF7FF.toInt()
-        c.drawRoundRect(-94f, 10f, 94f, 190f, 48f, 48f, p)
-        p.clearShadowLayer()
-        p.color = 0xFF168FEA.toInt()
-        c.drawRoundRect(-78f, 105f, 78f, 178f, 34f, 34f, p)
-        p.color = android.graphics.Color.WHITE
-        c.drawCircle(0f, 137f, 29f, p)
-        p.color = 0xFF0874D8.toInt()
-        p.textAlign = Paint.Align.CENTER
-        p.typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        p.textSize = 25f
-        c.drawText("HY", 0f, 146f, p)
-
-        // 機器人頭部與耳罩
-        p.color = 0xFF168FEA.toInt()
-        c.drawRoundRect(-146f, -170f, -105f, -35f, 22f, 22f, p)
-        c.drawRoundRect(105f, -170f, 146f, -35f, 22f, 22f, p)
-        p.color = 0xFFEAF7FF.toInt()
-        c.drawRoundRect(-130f, -205f, 130f, 28f, 82f, 82f, p)
-        p.color = 0xFF0B2456.toInt()
-        c.drawRoundRect(-108f, -181f, 108f, 4f, 66f, 66f, p)
-        p.color = 0xFF36D8FF.toInt()
-        c.drawRoundRect(-118f, -122f, -105f, -58f, 7f, 7f, p)
-        c.drawRoundRect(105f, -122f, 118f, -58f, 7f, 7f, p)
-        // 眼睛、笑嘴、腮紅
-        p.color = 0xFF5CEBFF.toInt()
-        c.drawOval(-70f, -127f, -37f, -75f, p)
-        c.drawOval(37f, -127f, 70f, -75f, p)
-        p.color = 0xFFFF8EA7.toInt()
-        c.drawOval(-88f, -65f, -55f, -49f, p)
-        c.drawOval(55f, -65f, 88f, -49f, p)
-        p.color = 0xFFFF91A9.toInt()
-        c.drawOval(-22f, -67f, 22f, -31f, p)
-
-        // 機器人揮手
-        c.save()
-        c.rotate(-12f * kotlin.math.sin(elapsed / 210f), 110f, -4f)
-        p.color = 0xFFEAF7FF.toInt()
-        c.drawRoundRect(92f, -30f, 143f, 65f, 24f, 24f, p)
-        c.drawCircle(119f, -40f, 29f, p)
-        c.restore()
-
-        // HY 藍色購物袋
-        p.color = 0xFF0879E8.toInt()
-        c.drawRoundRect(115f, 28f, 280f, 178f, 18f, 18f, p)
-        p.color = 0xFF45C8FF.toInt()
-        p.style = Paint.Style.STROKE
-        p.strokeWidth = 10f
-        c.drawArc(150f, -12f, 245f, 92f, 180f, 180f, false, p)
-        p.style = Paint.Style.FILL
-        p.color = android.graphics.Color.WHITE
-        p.textSize = 52f
-        p.typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        p.textAlign = Paint.Align.CENTER
-        c.drawText("HY", 197f, 123f, p)
-
-        c.restore()
-
-        // 主標題，無副標語
-        val titleAlpha = (255 * ((t - 0.40f) / 0.22f).coerceIn(0f, 1f)).toInt()
-        p.color = android.graphics.Color.argb(titleAlpha, 255, 255, 255)
-        p.textAlign = Paint.Align.CENTER
-        p.typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        p.textSize = 38f * d
-        p.setShadowLayer(12f * d, 0f, 3f * d, 0xFF003D9C.toInt())
-        c.drawText("HY 應用市場", cx, h * 0.88f, p)
-        p.clearShadowLayer()
-
-        if (elapsed < 6000L) postInvalidateDelayed(16L)
-    }
-
-    private fun drawAppIcon(c: Canvas, x: Float, y: Float, r: Float, color: Int, kind: Int) {
-        c.save()
-        c.translate(x + kotlin.math.sin((SystemClock.uptimeMillis() - startTime) / 520f + kind) * 5f,
-            y + kotlin.math.cos((SystemClock.uptimeMillis() - startTime) / 620f + kind) * 5f)
-        c.rotate(kotlin.math.sin((SystemClock.uptimeMillis() - startTime) / 900f + kind) * 5f)
-        p.color = color
-        c.drawRoundRect(-r, -r, r, r, r * 0.28f, r * 0.28f, p)
-        p.color = android.graphics.Color.WHITE
-        when (kind) {
-            0 -> { // 播放
-                val path = android.graphics.Path().apply { moveTo(-10f, -17f); lineTo(19f, 0f); lineTo(-10f, 17f); close() }
-                c.drawPath(path, p)
+    private fun animatePulse() {
+        splashImage.animate()
+            .scaleX(1.035f)
+            .scaleY(1.035f)
+            .setDuration(3000L)
+            .withEndAction {
+                splashImage.animate()
+                    .scaleX(1.0f)
+                    .scaleY(1.0f)
+                    .setDuration(3000L)
+                    .withEndAction { animatePulse() }
+                    .start()
             }
-            1 -> { // 電視
-                p.style = Paint.Style.STROKE; p.strokeWidth = 5f
-                c.drawRoundRect(-18f, -12f, 18f, 13f, 5f, 5f, p)
-                p.style = Paint.Style.FILL
-                c.drawLine(-8f, -19f, 0f, -12f, p); c.drawLine(8f, -19f, 0f, -12f, p)
-            }
-            2 -> { // 資料夾
-                c.drawRoundRect(-20f, -10f, 20f, 15f, 4f, 4f, p)
-                c.drawRect(-16f, -17f, -2f, -9f, p)
-            }
-            else -> { // 應用格
-                for (a in -1..1 step 2) for (b in -1..1 step 2)
-                    c.drawRoundRect(a * 10f - 5f, b * 10f - 5f, a * 10f + 5f, b * 10f + 5f, 3f, 3f, p)
-            }
-        }
-        c.restore()
+            .start()
     }
 }
