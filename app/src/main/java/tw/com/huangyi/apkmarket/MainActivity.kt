@@ -36,7 +36,6 @@ import android.net.http.SslError
 import androidx.webkit.WebViewAssetLoader
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.VideoView
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import org.json.JSONArray
@@ -173,23 +172,9 @@ class MainActivity : Activity() {
         checkCloudAuthorization()
     }
 
-    // HY 品牌開場：優先播放 res/raw/hy_splash.mp4；影片未放入時保留原動畫作為安全備援
+    // HY Q版品牌開場：使用原生 Canvas 繪製，避免 VideoView 解碼失敗造成白畫面
     private fun showAuthorizationLoading() {
-        val videoResource = resources.getIdentifier("hy_splash", "raw", packageName)
-        if (videoResource == 0) {
-            setContentView(HYStartupView(this))
-            return
-        }
-
-        val videoView = VideoView(this).apply {
-            setBackgroundColor(android.graphics.Color.WHITE)
-            setVideoURI(Uri.parse("android.resource://$packageName/$videoResource"))
-            setOnPreparedListener { player ->
-                player.isLooping = false
-                start()
-            }
-        }
-        setContentView(videoView)
+        setContentView(HYStartupView(this))
     }
 
     // 背景授權檢查，不顯示進度文字
@@ -2768,112 +2753,164 @@ class MainActivity : Activity() {
 }
 
 
-// 六秒 HY 星空開場動畫；僅使用既有 ic_launcher 原圖
+// 六秒 HY Q版開場動畫：原生 Canvas，Android 6.0+ 相容，不依賴影片解碼
 private class HYStartupView(context: Context) : View(context) {
     private val startTime = SystemClock.uptimeMillis()
-    private val density = resources.displayMetrics.density
-    private val logo: Bitmap? = BitmapFactory.decodeResource(resources, R.mipmap.ic_launcher)
-    private val stars = Array(92) { i ->
-        val x = ((i * 73 + 19) % 997) / 997f
-        val y = ((i * 137 + 47) % 991) / 991f
-        val radius = (1 + (i % 3)) * density * 0.55f
-        floatArrayOf(x, y, radius, (i % 7) * 0.7f)
-    }
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.WHITE
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-        textSize = 27f * density
-        setShadowLayer(14f * density, 0f, 0f, 0xFF238BFF.toInt())
-    }
-    private val subtitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFF9FCBFF.toInt()
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-        textSize = 13f * density
-        letterSpacingCompat()
+    private val d = resources.displayMetrics.density
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val stars = Array(70) { i ->
+        floatArrayOf(((i * 73 + 17) % 997) / 997f, ((i * 137 + 31) % 991) / 991f, (1 + i % 3) * d, i * 0.71f)
     }
 
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
-        val elapsed = (SystemClock.uptimeMillis() - startTime).coerceAtLeast(0L)
+    override fun onDraw(c: Canvas) {
+        super.onDraw(c)
+        val elapsed = SystemClock.uptimeMillis() - startTime
         val t = (elapsed / 6000f).coerceIn(0f, 1f)
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
 
-        paint.shader = LinearGradient(
-            0f, 0f, w, h,
-            intArrayOf(0xFF06152F.toInt(), 0xFF0A2850.toInt(), 0xFF030B1C.toInt()),
-            null, Shader.TileMode.CLAMP
-        )
-        canvas.drawRect(0f, 0f, w, h, paint)
-        paint.shader = null
+        p.shader = LinearGradient(0f, 0f, w, h,
+            intArrayOf(0xFF061A55.toInt(), 0xFF0877D9.toInt(), 0xFF03133F.toInt()),
+            null, Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, w, h, p)
+        p.shader = null
 
-        // 星點緩慢閃爍與漂移
-        for (star in stars) {
-            val phase = elapsed / 420f + star[3]
-            val alpha = (95 + 150 * (0.5f + 0.5f * kotlin.math.sin(phase))).toInt().coerceIn(35, 245)
-            paint.color = android.graphics.Color.argb(alpha, 180, 218, 255)
-            canvas.drawCircle(
-                star[0] * w,
-                ((star[1] * h + elapsed * (0.004f + star[2] * 0.0004f)) % h),
-                star[2],
-                paint
-            )
+        // 星空與閃光
+        for (st in stars) {
+            val twinkle = 0.45f + 0.55f * kotlin.math.abs(kotlin.math.sin(elapsed / 380f + st[3]))
+            p.color = android.graphics.Color.argb((230 * twinkle).toInt(), 205, 235, 255)
+            c.drawCircle(st[0] * w, st[1] * h, st[2] * twinkle, p)
         }
 
-        val centerX = w / 2f
-        val centerY = h * 0.43f
-        val reveal = ((t - 0.12f) / 0.42f).coerceIn(0f, 1f)
-        val eased = reveal * reveal * (3f - 2f * reveal)
-        val pulse = 0.5f + 0.5f * kotlin.math.sin(elapsed / 360f)
+        val cx = w * 0.5f
+        val unit = minOf(w / 900f, h / 500f).coerceAtLeast(0.45f)
+        val bob = kotlin.math.sin(elapsed / 260f) * 5f * d
+        val reveal = ((t - 0.04f) / 0.30f).coerceIn(0f, 1f)
+        val scale = 0.78f + 0.22f * (reveal * reveal * (3f - 2f * reveal))
 
-        // LOGO 背後柔和藍色光暈
-        paint.shader = RadialGradient(
-            centerX, centerY, 155f * density,
-            intArrayOf(0x663B9DFF, 0x223B9DFF, 0x003B9DFF),
-            null, Shader.TileMode.CLAMP
-        )
-        canvas.drawCircle(centerX, centerY, 155f * density, paint)
-        paint.shader = null
+        // 背後光暈與能量圓環
+        p.shader = RadialGradient(cx, h * 0.43f, h * 0.48f,
+            intArrayOf(0x6648CFFF, 0x2241AFFF, 0x0041AFFF), null, Shader.TileMode.CLAMP)
+        c.drawCircle(cx, h * 0.43f, h * 0.48f, p)
+        p.shader = null
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 2.2f * d
+        p.color = 0x8849DFFF.toInt()
+        c.drawOval(cx - w * 0.39f, h * 0.73f, cx + w * 0.39f, h * 0.91f, p)
+        p.style = Paint.Style.FILL
 
-        val logoSize = (minOf(w * 0.34f, h * 0.42f, 190f * density) * (0.78f + 0.22f * eased))
-        logo?.let { bitmap ->
-            val left = centerX - logoSize / 2f
-            val top = centerY - logoSize / 2f
-            paint.alpha = (255 * eased).toInt()
-            paint.isFilterBitmap = true
-            canvas.save()
-            canvas.rotate((1f - eased) * -5f, centerX, centerY)
-            canvas.drawBitmap(
-                bitmap, null,
-                android.graphics.RectF(left, top, left + logoSize, top + logoSize),
-                paint
-            )
-            canvas.restore()
-            paint.alpha = 255
-        }
+        c.save()
+        c.translate(cx, h * 0.40f + bob)
+        c.scale(unit * scale, unit * scale)
 
-        // 光環由內向外展開
-        val ringProgress = ((t - 0.28f) / 0.55f).coerceIn(0f, 1f)
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 1.5f * density
-        paint.color = android.graphics.Color.argb((85 * (1f - ringProgress) * (0.5f + pulse * 0.5f)).toInt(), 90, 180, 255)
-        canvas.drawCircle(centerX, centerY, (logoSize * 0.62f) + ringProgress * 58f * density, paint)
-        paint.style = Paint.Style.FILL
+        // 左右漂浮的應用圖示
+        drawAppIcon(c, -285f, -75f, 38f, 0xFF20D98A.toInt(), 0)
+        drawAppIcon(c, 285f, -100f, 38f, 0xFFFF5C91.toInt(), 1)
+        drawAppIcon(c, -250f, 105f, 34f, 0xFFFFB33E.toInt(), 2)
+        drawAppIcon(c, 260f, 95f, 34f, 0xFF9B69FF.toInt(), 3)
 
-        val textAlpha = (255 * ((t - 0.42f) / 0.24f).coerceIn(0f, 1f)).toInt()
-        titlePaint.alpha = textAlpha
-        canvas.drawText("HY 應用市場", centerX, centerY + logoSize * 0.72f + 30f * density, titlePaint)
-        subtitlePaint.alpha = textAlpha
-        canvas.drawText("精彩應用 · 一站開啟", centerX, centerY + logoSize * 0.72f + 55f * density, subtitlePaint)
+        // 機器人身體
+        p.setShadowLayer(18f, 0f, 8f, 0x66001855)
+        p.color = 0xFFEAF7FF.toInt()
+        c.drawRoundRect(-94f, 10f, 94f, 190f, 48f, 48f, p)
+        p.clearShadowLayer()
+        p.color = 0xFF168FEA.toInt()
+        c.drawRoundRect(-78f, 105f, 78f, 178f, 34f, 34f, p)
+        p.color = android.graphics.Color.WHITE
+        c.drawCircle(0f, 137f, 29f, p)
+        p.color = 0xFF0874D8.toInt()
+        p.textAlign = Paint.Align.CENTER
+        p.typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        p.textSize = 25f
+        c.drawText("HY", 0f, 146f, p)
+
+        // 機器人頭部與耳罩
+        p.color = 0xFF168FEA.toInt()
+        c.drawRoundRect(-146f, -170f, -105f, -35f, 22f, 22f, p)
+        c.drawRoundRect(105f, -170f, 146f, -35f, 22f, 22f, p)
+        p.color = 0xFFEAF7FF.toInt()
+        c.drawRoundRect(-130f, -205f, 130f, 28f, 82f, 82f, p)
+        p.color = 0xFF0B2456.toInt()
+        c.drawRoundRect(-108f, -181f, 108f, 4f, 66f, 66f, p)
+        p.color = 0xFF36D8FF.toInt()
+        c.drawRoundRect(-118f, -122f, -105f, -58f, 7f, 7f, p)
+        c.drawRoundRect(105f, -122f, 118f, -58f, 7f, 7f, p)
+        // 眼睛、笑嘴、腮紅
+        p.color = 0xFF5CEBFF.toInt()
+        c.drawOval(-70f, -127f, -37f, -75f, p)
+        c.drawOval(37f, -127f, 70f, -75f, p)
+        p.color = 0xFFFF8EA7.toInt()
+        c.drawOval(-88f, -65f, -55f, -49f, p)
+        c.drawOval(55f, -65f, 88f, -49f, p)
+        p.color = 0xFFFF91A9.toInt()
+        c.drawOval(-22f, -67f, 22f, -31f, p)
+
+        // 機器人揮手
+        c.save()
+        c.rotate(-12f * kotlin.math.sin(elapsed / 210f), 110f, -4f)
+        p.color = 0xFFEAF7FF.toInt()
+        c.drawRoundRect(92f, -30f, 143f, 65f, 24f, 24f, p)
+        c.drawCircle(119f, -40f, 29f, p)
+        c.restore()
+
+        // HY 藍色購物袋
+        p.color = 0xFF0879E8.toInt()
+        c.drawRoundRect(115f, 28f, 280f, 178f, 18f, 18f, p)
+        p.color = 0xFF45C8FF.toInt()
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 10f
+        c.drawArc(150f, -12f, 245f, 92f, 180f, 180f, false, p)
+        p.style = Paint.Style.FILL
+        p.color = android.graphics.Color.WHITE
+        p.textSize = 52f
+        p.typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        p.textAlign = Paint.Align.CENTER
+        c.drawText("HY", 197f, 123f, p)
+
+        c.restore()
+
+        // 主標題，無副標語
+        val titleAlpha = (255 * ((t - 0.40f) / 0.22f).coerceIn(0f, 1f)).toInt()
+        p.color = android.graphics.Color.argb(titleAlpha, 255, 255, 255)
+        p.textAlign = Paint.Align.CENTER
+        p.typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        p.textSize = 38f * d
+        p.setShadowLayer(12f * d, 0f, 3f * d, 0xFF003D9C.toInt())
+        c.drawText("HY 應用市場", cx, h * 0.88f, p)
+        p.clearShadowLayer()
 
         if (elapsed < 6000L) postInvalidateDelayed(16L)
     }
 
-    private fun Paint.letterSpacingCompat() {
-        // Android Paint 沒有文字 letterSpacing 屬性，保留原生預設字距
+    private fun drawAppIcon(c: Canvas, x: Float, y: Float, r: Float, color: Int, kind: Int) {
+        c.save()
+        c.translate(x + kotlin.math.sin((SystemClock.uptimeMillis() - startTime) / 520f + kind) * 5f,
+            y + kotlin.math.cos((SystemClock.uptimeMillis() - startTime) / 620f + kind) * 5f)
+        c.rotate(kotlin.math.sin((SystemClock.uptimeMillis() - startTime) / 900f + kind) * 5f)
+        p.color = color
+        c.drawRoundRect(-r, -r, r, r, r * 0.28f, r * 0.28f, p)
+        p.color = android.graphics.Color.WHITE
+        when (kind) {
+            0 -> { // 播放
+                val path = android.graphics.Path().apply { moveTo(-10f, -17f); lineTo(19f, 0f); lineTo(-10f, 17f); close() }
+                c.drawPath(path, p)
+            }
+            1 -> { // 電視
+                p.style = Paint.Style.STROKE; p.strokeWidth = 5f
+                c.drawRoundRect(-18f, -12f, 18f, 13f, 5f, 5f, p)
+                p.style = Paint.Style.FILL
+                c.drawLine(-8f, -19f, 0f, -12f, p); c.drawLine(8f, -19f, 0f, -12f, p)
+            }
+            2 -> { // 資料夾
+                c.drawRoundRect(-20f, -10f, 20f, 15f, 4f, 4f, p)
+                c.drawRect(-16f, -17f, -2f, -9f, p)
+            }
+            else -> { // 應用格
+                for (a in -1..1 step 2) for (b in -1..1 step 2)
+                    c.drawRoundRect(a * 10f - 5f, b * 10f - 5f, a * 10f + 5f, b * 10f + 5f, 3f, 3f, p)
+            }
+        }
+        c.restore()
     }
 }
