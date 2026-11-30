@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Movie
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RadialGradient
@@ -2753,40 +2754,48 @@ class MainActivity : Activity() {
 }
 
 
-// 六秒 HY Q版開場動畫：原生 Canvas，Android 6.0+ 相容，不依賴影片解碼
-private class HYStartupView(context: Context) : android.widget.FrameLayout(context) {
-    private val splashImage = android.widget.ImageView(context)
+// 六秒 HY 開場動畫：直接播放已核准的 GIF，Android 6.0+ 相容
+@Suppress("DEPRECATION")
+private class HYStartupView(context: Context) : View(context) {
+    private val movie: Movie? = try {
+        context.resources.openRawResource(R.drawable.hy_splash_storyboard).use { input ->
+            Movie.decodeStream(input)
+        }
+    } catch (e: Exception) {
+        null
+    }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val startedAt = SystemClock.uptimeMillis()
 
     init {
         setBackgroundColor(0xFF0759D8.toInt())
-        splashImage.apply {
-            setImageResource(R.drawable.hy_splash_art)
-            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
-            contentDescription = "HY 應用市場開場畫面"
-        }
-        addView(
-            splashImage,
-            android.widget.FrameLayout.LayoutParams(
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT
-            )
-        )
-        animatePulse()
+        contentDescription = "HY 應用市場開場動畫"
     }
 
-    private fun animatePulse() {
-        splashImage.animate()
-            .scaleX(1.035f)
-            .scaleY(1.035f)
-            .setDuration(3000L)
-            .withEndAction {
-                splashImage.animate()
-                    .scaleX(1.0f)
-                    .scaleY(1.0f)
-                    .setDuration(3000L)
-                    .withEndAction { animatePulse() }
-                    .start()
-            }
-            .start()
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        canvas.drawColor(0xFF0759D8.toInt())
+
+        val animation = movie ?: return
+        val movieWidth = animation.width().toFloat()
+        val movieHeight = animation.height().toFloat()
+        if (movieWidth <= 0f || movieHeight <= 0f) return
+
+        val duration = animation.duration().coerceAtLeast(1)
+        val elapsed = (SystemClock.uptimeMillis() - startedAt).coerceAtLeast(0L)
+        animation.setTime((elapsed % duration).toInt())
+
+        val scale = minOf(width / movieWidth, height / movieHeight)
+        val drawWidth = movieWidth * scale
+        val drawHeight = movieHeight * scale
+        val saveCount = canvas.save()
+        canvas.translate((width - drawWidth) / 2f, (height - drawHeight) / 2f)
+        canvas.scale(scale, scale)
+        animation.draw(canvas, 0f, 0f, paint)
+        canvas.restoreToCount(saveCount)
+
+        if (elapsed < 6000L) {
+            postInvalidateOnAnimation()
+        }
     }
 }
