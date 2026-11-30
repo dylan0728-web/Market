@@ -36,6 +36,7 @@ import android.net.http.SslError
 import androidx.webkit.WebViewAssetLoader
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.VideoView
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import org.json.JSONArray
@@ -172,9 +173,23 @@ class MainActivity : Activity() {
         checkCloudAuthorization()
     }
 
-    // HY 品牌開場：使用既有 APP 原始圖示，不重繪或修改 LOGO
+    // HY 品牌開場：優先播放 res/raw/hy_splash.mp4；影片未放入時保留原動畫作為安全備援
     private fun showAuthorizationLoading() {
-        setContentView(HYStartupView(this))
+        val videoResource = resources.getIdentifier("hy_splash", "raw", packageName)
+        if (videoResource == 0) {
+            setContentView(HYStartupView(this))
+            return
+        }
+
+        val videoView = VideoView(this).apply {
+            setBackgroundColor(android.graphics.Color.WHITE)
+            setVideoURI(Uri.parse("android.resource://$packageName/$videoResource"))
+            setOnPreparedListener { player ->
+                player.isLooping = false
+                start()
+            }
+        }
+        setContentView(videoView)
     }
 
     // 背景授權檢查，不顯示進度文字
