@@ -343,7 +343,7 @@ button:hover,button:focus{
 const APPS_MANIFEST_URL="https://dylan0728-web.github.io/Market/apps.json";
 const RELEASE_PREFIX="https://github.com/dylan0728-web/Market/releases/download/";
 const ICON_BASE="https://dylan0728-web.github.io/Market/icons/";
-const ICON_VERSION="20261202-1";
+const ICON_VERSION="20261202-2";
 const SORT_URL="https://dylan0728-web.github.io/Market/sort.json";
 const CLOUD_VERSION_URL="https://dylan0728-web.github.io/Market/versions.json";
 
@@ -441,7 +441,6 @@ const ICON_MAP={
 "W_SSS.apk":"W_SSS.png",
 "I_SSS.apk":"I_SSS.png",
 "D_SSS.apk":"D_SSS.png",
-"KB_SSS.apk":"KB_SSS.png",
 "SmartTube.apk":"SmartTube_stable_32.56.png",
 "Orz.apk":"Orz_1.2.1-20260512.png",
 "_8.13.32.apk":"樂播投屏_8.13.32.png",
@@ -470,11 +469,10 @@ const ICON_MAP={
 const NAME_MAP={
 "H_S.apk":"紅果TV",
 "HG_S.apk":"HG紅果TV",
-"K_SSS.apk":"可可影視",
+"K_SSS.apk":"酷播",
 "W_SSS.apk":"网飞猫",
 "I_SSS.apk":"愛壹帆",
 "D_SSS.apk":"獨播庫",
-"KB_SSS.apk":"酷播",
 "SmartTube.apk":"SmartTube",
 "Orz.apk":"Orz",
 "_8.13.32.apk":"樂播投屏",
@@ -523,7 +521,7 @@ return ICON_BASE+encoded+"."+extension+"?v="+ICON_VERSION;
 
 /* 預設特殊 APP 排序 */
 function arrangeSpecialApps(){
-const specialOrder=["H_S.apk","G_SSS.apk","K_SSS.apk","W_SSS.apk","I_SSS.apk","D_SSS.apk","KB_SSS.apk"];
+const specialOrder=["H_S.apk","G_SSS.apk","K_SSS.apk","W_SSS.apk","I_SSS.apk","D_SSS.apk"];
 const specialSet=new Set(specialOrder);
 const specialApps=specialOrder.map(fileName=>appList.find(app=>app.fileName===fileName)).filter(Boolean);
 if(!specialApps.length)return;
