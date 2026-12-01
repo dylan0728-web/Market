@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T15:42:00Z",
+  "generated_at": "2026-12-01T16:12:20.221Z",
   "apps": [
     {
       "name": "AirScreen_2.3.1.apk",
@@ -93,14 +93,6 @@
       "name": "I_SSS.apk",
       "size": 27373530,
       "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/I_SSS.apk",
-      "version": "market-update",
-      "release_tag": "market-update",
-      "release_name": "HY應用市場更新"
-    },
-    {
-      "name": "KB_SSS.apk",
-      "size": 27246220,
-      "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/KB_SSS.apk",
       "version": "market-update",
       "release_tag": "market-update",
       "release_name": "HY應用市場更新"
@@ -205,6 +197,14 @@
       "name": "_8.13.32.apk",
       "size": 69097225,
       "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/_8.13.32.apk",
+      "version": "market-update",
+      "release_tag": "market-update",
+      "release_name": "HY應用市場更新"
+    },
+    {
+      "name": "K_SSS.apk",
+      "size": 25067540,
+      "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/K_SSS.apk",
       "version": "market-update",
       "release_tag": "market-update",
       "release_name": "HY應用市場更新"
