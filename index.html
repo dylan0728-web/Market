@@ -343,7 +343,7 @@ button:hover,button:focus{
 const APPS_MANIFEST_URL="https://dylan0728-web.github.io/Market/apps.json";
 const RELEASE_PREFIX="https://github.com/dylan0728-web/Market/releases/download/";
 const ICON_BASE="https://dylan0728-web.github.io/Market/icons/";
-const ICON_VERSION="20261202-2";
+const ICON_VERSION="20261202-3";
 const SORT_URL="https://dylan0728-web.github.io/Market/sort.json";
 const CLOUD_VERSION_URL="https://dylan0728-web.github.io/Market/versions.json";
 
@@ -954,7 +954,7 @@ metadata.forEach(function(item){
 const app=appList.find(value=>value.url===item.url);
 if(!app)return;
 
-app.appName=item.appName||app.appName||app.name;
+app.appName=displayName(app.fileName)||item.appName||app.appName||app.name;
 app.packageName=item.packageName||"";
 app.versionName=item.versionName||"";
 app.installed=item.installed===true&&!!app.packageName;
