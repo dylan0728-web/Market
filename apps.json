@@ -1,6 +1,46 @@
 {
-  "generated_at": "2026-12-01T19:14:59Z",
+  "generated_at": "2026-12-02T22:38:00+08:00",
   "apps": [
+    {
+      "name": "_1.0-20241014.apk",
+      "size": 32093713,
+      "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/_1.0-20241014.apk",
+      "version": "market-update",
+      "release_tag": "market-update",
+      "release_name": "HY應用市場更新"
+    },
+    {
+      "name": "_1.0.0.apk",
+      "size": 936515,
+      "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/_1.0.0.apk",
+      "version": "market-update",
+      "release_tag": "market-update",
+      "release_name": "HY應用市場更新"
+    },
+    {
+      "name": "_1.0.6.apk",
+      "size": 1946113,
+      "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/_1.0.6.apk",
+      "version": "market-update",
+      "release_tag": "market-update",
+      "release_name": "HY應用市場更新"
+    },
+    {
+      "name": "_2.9.6.apk",
+      "size": 10041881,
+      "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/_2.9.6.apk",
+      "version": "market-update",
+      "release_tag": "market-update",
+      "release_name": "HY應用市場更新"
+    },
+    {
+      "name": "_8.13.32.apk",
+      "size": 69097225,
+      "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/_8.13.32.apk",
+      "version": "market-update",
+      "release_tag": "market-update",
+      "release_name": "HY應用市場更新"
+    },
     {
       "name": "AirScreen_2.3.1.apk",
       "size": 56429642,
@@ -58,6 +98,22 @@
       "release_name": "HY應用市場更新"
     },
     {
+      "name": "G_SSS.apk",
+      "size": 25888820,
+      "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/G_SSS.apk",
+      "version": "market-update",
+      "release_tag": "market-update",
+      "release_name": "HY應用市場更新"
+    },
+    {
+      "name": "H_S.apk",
+      "size": 3998262,
+      "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/H_S.apk",
+      "version": "market-update",
+      "release_tag": "market-update",
+      "release_name": "HY應用市場更新"
+    },
+    {
       "name": "HG_S.apk",
       "size": 2993138,
       "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/HG_S.apk",
@@ -74,9 +130,9 @@
       "release_name": "HY應用市場更新"
     },
     {
-      "name": "H_S.apk",
-      "size": 3998262,
-      "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/H_S.apk",
+      "name": "I_SSS.apk",
+      "size": 27373530,
+      "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/I_SSS.apk",
       "version": "market-update",
       "release_tag": "market-update",
       "release_name": "HY應用市場更新"
@@ -85,14 +141,6 @@
       "name": "IQQIKeyboard_2.2.7942.0.apk",
       "size": 15722861,
       "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/IQQIKeyboard_2.2.7942.0.apk",
-      "version": "market-update",
-      "release_tag": "market-update",
-      "release_name": "HY應用市場更新"
-    },
-    {
-      "name": "I_SSS.apk",
-      "size": 27373530,
-      "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/I_SSS.apk",
       "version": "market-update",
       "release_tag": "market-update",
       "release_name": "HY應用市場更新"
@@ -165,46 +213,6 @@
       "name": "W_SSS.apk",
       "size": 25067540,
       "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/W_SSS.apk",
-      "version": "market-update",
-      "release_tag": "market-update",
-      "release_name": "HY應用市場更新"
-    },
-    {
-      "name": "_1.0-20241014.apk",
-      "size": 32093713,
-      "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/_1.0-20241014.apk",
-      "version": "market-update",
-      "release_tag": "market-update",
-      "release_name": "HY應用市場更新"
-    },
-    {
-      "name": "_1.0.0.apk",
-      "size": 936515,
-      "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/_1.0.0.apk",
-      "version": "market-update",
-      "release_tag": "market-update",
-      "release_name": "HY應用市場更新"
-    },
-    {
-      "name": "_1.0.6.apk",
-      "size": 1946113,
-      "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/_1.0.6.apk",
-      "version": "market-update",
-      "release_tag": "market-update",
-      "release_name": "HY應用市場更新"
-    },
-    {
-      "name": "_2.9.6.apk",
-      "size": 10041881,
-      "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/_2.9.6.apk",
-      "version": "market-update",
-      "release_tag": "market-update",
-      "release_name": "HY應用市場更新"
-    },
-    {
-      "name": "_8.13.32.apk",
-      "size": 69097225,
-      "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/_8.13.32.apk",
       "version": "market-update",
       "release_tag": "market-update",
       "release_name": "HY應用市場更新"
