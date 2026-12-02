@@ -143,7 +143,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: market-update
-          name: HY應用市場更新
+          name: HY Market Update
           body_path: release-notes.txt
           files: HY.apk
           overwrite_files: true
