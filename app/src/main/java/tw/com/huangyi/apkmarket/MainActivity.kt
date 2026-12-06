@@ -1442,7 +1442,17 @@ class MainActivity : Activity() {
                         fileName.substringBeforeLast(".")
                     ).map { normalizeName(it) }.filter { it.isNotBlank() }
 
-                    if (packageName.isNotBlank()) {
+                    // FileManager+ 必須由已安裝 APP 的顯示名稱明確包含「FileManager+」才算匹配。
+                    // 不使用套件名稱快取，避免與一般 FileManager 共用套件時互相誤判。
+                    val isFileManagerPlusEntry =
+                        fileName.equals("FileManager+_3.2.8.apk", ignoreCase = true)
+
+                    if (isFileManagerPlusEntry) {
+                        prefs.edit().remove("package_$fileName").apply()
+                        packageName = ""
+                    }
+
+                    if (!isFileManagerPlusEntry && packageName.isNotBlank()) {
                         try {
                             val info = packageManager.getPackageInfo(packageName, 0)
                             val cachedLabel = try {
@@ -1502,7 +1512,9 @@ class MainActivity : Activity() {
 
                     if (!installed) {
                         for (info in installedPackages) {
-                            if (packagesOwnedByOtherApks.contains(info.packageName)) continue
+                            if (!isFileManagerPlusEntry &&
+                                packagesOwnedByOtherApks.contains(info.packageName)
+                            ) continue
                             if (
                                 fileName.equals("H_S.apk", true) &&
                                 info.packageName == "com.hongguotv.nativeapp"
@@ -1515,7 +1527,13 @@ class MainActivity : Activity() {
                                 ""
                             }
 
-                            if (isMatchingInstalledAppLabel(fileName, candidates, label)) {
+                            val labelMatches = if (isFileManagerPlusEntry) {
+                                Regex("(?i)file\\s*manager\\s*\\+").containsMatchIn(label)
+                            } else {
+                                isMatchingInstalledAppLabel(fileName, candidates, label)
+                            }
+
+                            if (labelMatches) {
                                 packageName = info.packageName
                                 installed = true
                                 installedLabel = label
