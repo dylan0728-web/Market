@@ -1430,8 +1430,20 @@ class MainActivity : Activity() {
                         "HG_S.APK" -> "com.hongguotv.nativeapp"
                         else -> ""
                     }
-                    var packageName = knownPackage.ifBlank {
-                        prefs.getString("package_$fileName", "") ?: ""
+                    val isFileManagerPlus = fileName.equals(
+                        "FileManager+_3.2.8.apk",
+                        ignoreCase = true
+                    )
+                    // FileManager+ 只依安裝顯示名稱重新掃描，避免舊快取套件名稱造成漏判。
+                    if (isFileManagerPlus) {
+                        prefs.edit().remove("package_$fileName").apply()
+                    }
+                    var packageName = if (isFileManagerPlus) {
+                        ""
+                    } else {
+                        knownPackage.ifBlank {
+                            prefs.getString("package_$fileName", "") ?: ""
+                        }
                     }
                     var installed = false
                     var installedLabel = appName
@@ -1502,7 +1514,9 @@ class MainActivity : Activity() {
 
                     if (!installed) {
                         for (info in installedPackages) {
-                            if (packagesOwnedByOtherApks.contains(info.packageName)) continue
+                            if (!isFileManagerPlus &&
+                                packagesOwnedByOtherApks.contains(info.packageName)
+                            ) continue
                             if (
                                 fileName.equals("H_S.apk", true) &&
                                 info.packageName == "com.hongguotv.nativeapp"
@@ -1688,6 +1702,12 @@ class MainActivity : Activity() {
         candidates: List<String>,
         installedLabel: String
     ): Boolean {
+        // FileManager+ 僅比對實際安裝 APP 的顯示名稱關鍵字；不影響其他 APK。
+        if (fileName.equals("FileManager+_3.2.8.apk", ignoreCase = true)) {
+            return Regex("file\\s*manager\\s*\\+", RegexOption.IGNORE_CASE)
+                .containsMatchIn(installedLabel)
+        }
+
         val normalizedLabel = normalizeName(installedLabel)
         if (normalizedLabel.isBlank()) return false
 
