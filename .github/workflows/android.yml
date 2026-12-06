@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - fix/apk-download-rejection-state
       - android7-compat-test
       - android7-compat-work
       - android7-compat-release
