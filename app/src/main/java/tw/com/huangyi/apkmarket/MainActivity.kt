@@ -1569,6 +1569,7 @@ class MainActivity : Activity() {
                         "無法下載此應用程式",
                         Toast.LENGTH_LONG
                     ).show()
+                    sendProgress(url, 0, "failed")
                     return@runOnUiThread
                 }
 
@@ -2601,6 +2602,7 @@ class MainActivity : Activity() {
     private fun downloadApk(url: String, fileName: String) {
         if (!canAccessApk(fileName)) {
             Toast.makeText(this, "無權限下載此應用程式", Toast.LENGTH_LONG).show()
+            sendProgress(url, 0, "failed")
             return
         }
 
@@ -2608,6 +2610,7 @@ class MainActivity : Activity() {
                 "https://github.com/dylan0728-web/Market/releases/download/"
             )) {
             Toast.makeText(this, "下載網址不符合安全規則", Toast.LENGTH_LONG).show()
+            sendProgress(url, 0, "failed")
             return
         }
 
@@ -2620,11 +2623,13 @@ class MainActivity : Activity() {
 
         if (safeName.isBlank() || !safeName.endsWith(".apk", true)) {
             Toast.makeText(this, "APK 檔案名稱不正確", Toast.LENGTH_LONG).show()
+            sendProgress(url, 0, "failed")
             return
         }
 
         if (!canAccessApk(safeName)) {
             Toast.makeText(this, "無權限下載此應用程式", Toast.LENGTH_LONG).show()
+            sendProgress(url, 0, "failed")
             return
         }
 
