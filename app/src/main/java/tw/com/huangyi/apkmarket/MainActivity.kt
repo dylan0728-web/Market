@@ -2645,9 +2645,7 @@ class MainActivity : Activity() {
         }
 
         activeDownloads.add(url)
-        // 依使用者點選順序先保留安裝位置，下載完成後才標記 ready。
-        val queuedInstall = PendingApkInstall(url)
-        installQueue.addLast(queuedInstall)
+        // 下載完成時才加入安裝佇列，依實際完成順序安排安裝。
         sendProgress(url, 0, "downloading")
 
         Thread {
@@ -2782,9 +2780,15 @@ class MainActivity : Activity() {
                         Toast.LENGTH_LONG
                     ).show()
 
-                    queuedInstall.uri = uri
-                    queuedInstall.apkFile = apkFile
-                    queuedInstall.ready = true
+                    // 只在下載與檔案驗證全部完成後加入佇列，先完成者先安裝。
+                    installQueue.addLast(
+                        PendingApkInstall(
+                            key = url,
+                            uri = uri,
+                            apkFile = apkFile,
+                            ready = true
+                        )
+                    )
                     launchNextQueuedInstall()
                 }
 
@@ -2793,7 +2797,6 @@ class MainActivity : Activity() {
 
                 runOnUiThread {
                     activeDownloads.remove(url)
-                    removeQueuedInstall(url)
                     sendProgress(url, 0, "failed")
                     launchNextQueuedInstall()
 
