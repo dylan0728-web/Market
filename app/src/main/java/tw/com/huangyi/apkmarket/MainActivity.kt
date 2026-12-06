@@ -69,7 +69,18 @@ class MainActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
 
     private var pendingInstallUri: Uri? = null
+    private var pendingInstallFile: File? = null
     private var pendingInstallCheck = false
+
+    private data class PendingApkInstall(
+        val key: String,
+        var uri: Uri? = null,
+        var apkFile: File? = null,
+        var ready: Boolean = false
+    )
+
+    private val installQueue = java.util.ArrayDeque<PendingApkInstall>()
+    private var installInProgress = false
 
     private val activeDownloads = mutableSetOf<String>()
 
@@ -1987,13 +1998,18 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     activeDownloads.remove(url)
                     sendProgress(url, 100, "complete")
-                    openApkInstaller(apkUri, apkFile)
+                    queuedInstall.uri = apkUri
+                    queuedInstall.apkFile = apkFile
+                    queuedInstall.ready = true
+                    launchNextQueuedInstall()
                 }
             } catch (e: Exception) {
                 tempFile.delete()
                 runOnUiThread {
                     activeDownloads.remove(url)
+                    removeQueuedInstall(url)
                     sendProgress(url, 0, "failed")
+                    launchNextQueuedInstall()
                     Toast.makeText(
                         this,
                         "更新失敗：${e.message ?: "未知錯誤"}",
@@ -2634,6 +2650,9 @@ class MainActivity : Activity() {
         }
 
         activeDownloads.add(url)
+        // 依使用者點選順序先保留安裝位置，下載完成後才標記 ready。
+        val queuedInstall = PendingApkInstall(url)
+        installQueue.addLast(queuedInstall)
         sendProgress(url, 0, "downloading")
 
         Thread {
@@ -2994,13 +3013,49 @@ class MainActivity : Activity() {
     // 一般 APK 安裝
     // =====================================================
 
+    // 已存在的 APK（例如重裝）也加入同一安裝佇列。
     private fun openApkInstaller(uri: Uri, apkFile: File? = null) {
+        installQueue.addLast(
+            PendingApkInstall(
+                key = "local:${System.currentTimeMillis()}:${installQueue.size}",
+                uri = uri,
+                apkFile = apkFile,
+                ready = true
+            )
+        )
+        launchNextQueuedInstall()
+    }
+
+    private fun removeQueuedInstall(key: String) {
+        val iterator = installQueue.iterator()
+        while (iterator.hasNext()) {
+            if (iterator.next().key == key) {
+                iterator.remove()
+                return
+            }
+        }
+    }
+
+    // 只啟動佇列最前面且已下載完成的 APK。
+    private fun launchNextQueuedInstall() {
+        if (installInProgress || installQueue.isEmpty()) return
+        val next = installQueue.peekFirst()
+        if (!next.ready) return
+        installQueue.removeFirst()
+
+        val uri = next.uri
+        if (uri == null) {
+            launchNextQueuedInstall()
+            return
+        }
+
+        installInProgress = true
         if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             !packageManager.canRequestPackageInstalls()
         ) {
             pendingInstallUri = uri
-
+            pendingInstallFile = next.apkFile
             try {
                 startActivity(
                     Intent(
@@ -3009,16 +3064,19 @@ class MainActivity : Activity() {
                     )
                 )
             } catch (e: Exception) {
+                pendingInstallUri = null
+                pendingInstallFile = null
+                installInProgress = false
                 Toast.makeText(
                     this,
                     "請到設定開啟 HY 市場的「允許安裝未知應用程式」權限後再安裝。",
                     Toast.LENGTH_LONG
                 ).show()
+                launchNextQueuedInstall()
             }
             return
         }
-
-        installApk(uri, apkFile)
+        installApk(uri, next.apkFile)
     }
 
     private fun installApk(uri: Uri, apkFile: File? = null) {
@@ -3064,11 +3122,13 @@ class MainActivity : Activity() {
             }
         } catch (e: Exception) {
             pendingInstallCheck = false
+            installInProgress = false
             Toast.makeText(
                 this,
                 "無法開啟系統安裝程式。請確認裝置有系統 APK 安裝器。原因：${e.message ?: "未知錯誤"}",
                 Toast.LENGTH_LONG
             ).show()
+            launchNextQueuedInstall()
         }
     }
 
@@ -3080,20 +3140,36 @@ class MainActivity : Activity() {
         super.onResume()
 
         val uri = pendingInstallUri
-
-        if (
-            uri != null &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            packageManager.canRequestPackageInstalls()
-        ) {
-            pendingInstallUri = null
-            installApk(uri)
+        if (uri != null) {
+            if (
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                packageManager.canRequestPackageInstalls()
+            ) {
+                val file = pendingInstallFile
+                pendingInstallUri = null
+                pendingInstallFile = null
+                installApk(uri, file)
+            } else {
+                // 返回設定但未開啟權限，略過此項以免整個佇列停住。
+                pendingInstallUri = null
+                pendingInstallFile = null
+                installInProgress = false
+                Toast.makeText(
+                    this,
+                    "尚未允許 HY 市場安裝未知應用程式，已略過此 APK。",
+                    Toast.LENGTH_LONG
+                ).show()
+                launchNextQueuedInstall()
+            }
             return
         }
 
-        if (pendingInstallCheck && ::webView.isInitialized) {
+        if (pendingInstallCheck) {
+            // 系統安裝器返回（完成或取消）後，才啟動下一個 APK。
             pendingInstallCheck = false
-            refreshInstalledState()
+            installInProgress = false
+            if (::webView.isInitialized) refreshInstalledState()
+            launchNextQueuedInstall()
         }
     }
 
