@@ -1998,18 +1998,13 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     activeDownloads.remove(url)
                     sendProgress(url, 100, "complete")
-                    queuedInstall.uri = apkUri
-                    queuedInstall.apkFile = apkFile
-                    queuedInstall.ready = true
-                    launchNextQueuedInstall()
+                    openApkInstaller(apkUri, apkFile)
                 }
             } catch (e: Exception) {
                 tempFile.delete()
                 runOnUiThread {
                     activeDownloads.remove(url)
-                    removeQueuedInstall(url)
                     sendProgress(url, 0, "failed")
-                    launchNextQueuedInstall()
                     Toast.makeText(
                         this,
                         "更新失敗：${e.message ?: "未知錯誤"}",
@@ -2787,7 +2782,10 @@ class MainActivity : Activity() {
                         Toast.LENGTH_LONG
                     ).show()
 
-                    openApkInstaller(uri)
+                    queuedInstall.uri = uri
+                    queuedInstall.apkFile = apkFile
+                    queuedInstall.ready = true
+                    launchNextQueuedInstall()
                 }
 
             } catch (e: Exception) {
@@ -2795,7 +2793,9 @@ class MainActivity : Activity() {
 
                 runOnUiThread {
                     activeDownloads.remove(url)
+                    removeQueuedInstall(url)
                     sendProgress(url, 0, "failed")
+                    launchNextQueuedInstall()
 
                     Toast.makeText(
                         this,
