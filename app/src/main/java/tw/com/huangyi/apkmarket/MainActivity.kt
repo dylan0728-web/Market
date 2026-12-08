@@ -312,6 +312,17 @@ class MainActivity : Activity() {
             } else {
                 lines += "【EthernetManager】class = ${service.javaClass.name}"
                 try {
+                    val methods = service.javaClass.methods
+                        .filter { it.name.contains("mac", true) || it.name.contains("hardware", true) || it.name.contains("address", true) || it.name.contains("interface", true) || it.name.contains("config", true) }
+                        .map { it.toGenericString() }
+                        .distinct()
+                        .sorted()
+                    lines += "【EthernetManager methods】"
+                    if (methods.isEmpty()) lines += "(沒有相關公開方法)" else lines.addAll(methods)
+                } catch (e: Throwable) {
+                    lines += "【EthernetManager methods】${e.javaClass.simpleName}: ${e.message}"
+                }
+                try {
                     val method = service.javaClass.getMethod("getAvailableInterfaces")
                     val result = method.invoke(service) as? Array<*>
                     lines += "【EthernetManager】getAvailableInterfaces = ${result?.joinToString() ?: "null"}"
