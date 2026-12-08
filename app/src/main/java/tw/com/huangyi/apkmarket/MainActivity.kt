@@ -288,17 +288,6 @@ class MainActivity : Activity() {
         layout.addView(title)
         layout.addView(detail)
 
-        if (BuildConfig.HY_TEST_BUILD && authorizationErrorMessage.isNotBlank()) {
-            val diagnostic = TextView(this).apply {
-                text = "診斷：$authorizationErrorMessage"
-                textSize = 16f
-                setTextColor(0xFFFFCC66.toInt())
-                gravity = android.view.Gravity.CENTER
-                setPadding(10, 12, 10, 10)
-            }
-            layout.addView(diagnostic)
-        }
-
         setContentView(layout)
     }
 
