@@ -933,20 +933,49 @@ class MainActivity : Activity() {
             }
         }
 
-        // 最後使用 Linux SIOCGIFHWADDR ioctl；只查 eth0，不讀取 WLAN。
+        // Native ioctl：先查 eth0，再由核心介面清單尋找 eth*/en*，絕不查 WLAN。
         try {
             System.loadLibrary("hy_mac")
             val nativeRaw = nativeReadEthernetMac().orEmpty()
             val nativeMac = normalizeMacAddress(nativeRaw)
             if (nativeMac.isNotBlank()) {
-                authorizationErrorMessage = "已由 Linux ioctl SIOCGIFHWADDR 取得 eth0 Ethernet MAC"
+                authorizationErrorMessage = "已由 Linux ioctl 取得 Ethernet MAC"
                 return nativeMac
             }
-            diagnostics.add("Linux ioctl 未取得有效 eth0 MAC")
+            if (nativeRaw.startsWith("ERR:")) {
+                diagnostics.add("Linux ioctl：${nativeRaw.removePrefix("ERR:")}")
+            } else {
+                diagnostics.add("Linux ioctl 未取得有效 Ethernet MAC")
+            }
         } catch (e: UnsatisfiedLinkError) {
             diagnostics.add("Native MAC 模組載入失敗：${e.javaClass.simpleName}")
         } catch (e: Exception) {
             diagnostics.add("Linux ioctl 讀取失敗：${e.javaClass.simpleName}")
+        }
+
+        // 部分 Amlogic 韌體會把有線 MAC 放在明確標示 eth/ethernet 的系統屬性。
+        // 只接受屬性名稱同時含 Ethernet 介面字樣與 MAC/address 字樣的項目。
+        try {
+            val process = ProcessBuilder("/system/bin/getprop").redirectErrorStream(true).start()
+            val propertyText = process.inputStream.bufferedReader().use { it.readText() }
+            process.waitFor()
+            val propertyLines = propertyText.lineSequence()
+            for (line in propertyLines) {
+                val match = Regex("""^\\[([^]]+)]\\s*:\\s*\\[([^]]*)]$""").find(line.trim()) ?: continue
+                val key = match.groupValues[1].lowercase(Locale.ROOT)
+                val value = match.groupValues[2].trim()
+                val ethernetKey = key.contains("eth") || key.contains("ethernet") || key.contains("gmac")
+                val macKey = key.contains("mac") || key.contains("hwaddr") || key.contains("address")
+                if (!ethernetKey || !macKey || value.isBlank()) continue
+                val propertyMac = normalizeMacAddress(value)
+                if (propertyMac.isNotBlank()) {
+                    authorizationErrorMessage = "已由 Ethernet 系統屬性 $key 取得 MAC"
+                    return propertyMac
+                }
+            }
+            diagnostics.add("getprop 未找到明確標示 Ethernet 的 MAC 屬性")
+        } catch (e: Exception) {
+            diagnostics.add("Ethernet 系統屬性讀取失敗：${e.javaClass.simpleName}")
         }
 
         authorizationErrorMessage =
