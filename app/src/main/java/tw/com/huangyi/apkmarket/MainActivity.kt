@@ -222,6 +222,12 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Isolated 9MAX no-DUMP diagnostic build: never invokes dumpsys or cloud authorization.
+        if (BuildConfig.HY_TEST_BUILD) {
+            showNoDumpMacDiagnostic()
+            return
+        }
+
         handleUninstallResult(intent)
         handleInstallResult(intent)
 
@@ -289,6 +295,73 @@ class MainActivity : Activity() {
         layout.addView(detail)
 
         setContentView(layout)
+    }
+
+    // Isolated diagnostic: test Ethernet MAC APIs without DUMP permission or dumpsys.
+    private fun showNoDumpMacDiagnostic() {
+        val lines = mutableListOf<String>()
+        lines += "HY 9MAX 免 DUMP MAC 診斷"
+        lines += "不呼叫 dumpsys；不讀取 WLAN。"
+        lines += ""
+
+        try {
+            val names = File("/sys/class/net").list()?.toList().orEmpty()
+                .filter { it.startsWith("eth") || it.startsWith("en") }
+            lines += "【sysfs】介面：${names.joinToString().ifBlank { "(無)" }}"
+            for (name in names) {
+                try {
+                    lines += "$name/address = ${File("/sys/class/net/$name/address").readText().trim()}"
+                } catch (e: Exception) {
+                    lines += "$name/address = ${e.javaClass.simpleName}: ${e.message}"
+                }
+            }
+        } catch (e: Exception) {
+            lines += "sysfs 清單 = ${e.javaClass.simpleName}: ${e.message}"
+        }
+        lines += ""
+
+        try {
+            val all = NetworkInterface.getNetworkInterfaces()
+            if (all == null) {
+                lines += "【NetworkInterface】介面清單 = null"
+            } else {
+                var found = false
+                while (all.hasMoreElements()) {
+                    val item = all.nextElement()
+                    val name = item.name.lowercase(Locale.ROOT)
+                    if (!name.startsWith("eth") && !name.startsWith("en")) continue
+                    found = true
+                    try {
+                        val bytes = item.hardwareAddress
+                        val mac = bytes?.joinToString(":") { "%02X".format(it.toInt() and 0xFF) }
+                        lines += "【NetworkInterface】$name = ${mac ?: "null"}"
+                    } catch (e: Exception) {
+                        lines += "【NetworkInterface】$name = ${e.javaClass.simpleName}: ${e.message}"
+                    }
+                }
+                if (!found) lines += "【NetworkInterface】未列出 Ethernet 介面"
+            }
+        } catch (e: Exception) {
+            lines += "【NetworkInterface】${e.javaClass.simpleName}: ${e.message}"
+        }
+        lines += ""
+
+        try {
+            System.loadLibrary("hy_mac")
+            lines += "【JNI ioctl】${nativeReadEthernetMac() ?: "null"}"
+        } catch (e: Throwable) {
+            lines += "【JNI ioctl】${e.javaClass.simpleName}: ${e.message}"
+        }
+
+        val view = TextView(this).apply {
+            text = lines.joinToString("\\n")
+            textSize = 18f
+            setTextColor(0xFFFFFFFF.toInt())
+            setBackgroundColor(0xFF101820.toInt())
+            setPadding(28, 28, 28, 28)
+            setTextIsSelectable(true)
+        }
+        setContentView(android.widget.ScrollView(this).apply { addView(view) })
     }
 
     // =====================================================
