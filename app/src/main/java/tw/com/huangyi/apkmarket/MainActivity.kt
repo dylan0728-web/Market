@@ -304,6 +304,34 @@ class MainActivity : Activity() {
         lines += "不呼叫 dumpsys；不讀取 WLAN。"
         lines += ""
 
+        // Android Ethernet system service: ask the framework which Ethernet ports it manages.
+        try {
+            val service = getSystemService("ethernet")
+            if (service == null) {
+                lines += "【EthernetManager】system service = null"
+            } else {
+                lines += "【EthernetManager】class = ${service.javaClass.name}"
+                try {
+                    val method = service.javaClass.getMethod("getAvailableInterfaces")
+                    val result = method.invoke(service) as? Array<*>
+                    lines += "【EthernetManager】getAvailableInterfaces = ${result?.joinToString() ?: "null"}"
+                } catch (e: Throwable) {
+                    val cause = e.cause ?: e
+                    lines += "【EthernetManager】getAvailableInterfaces = ${cause.javaClass.simpleName}: ${cause.message}"
+                }
+                try {
+                    val method = service.javaClass.getMethod("isAvailable", String::class.java)
+                    lines += "【EthernetManager】isAvailable(eth0) = ${method.invoke(service, "eth0")}"
+                } catch (e: Throwable) {
+                    val cause = e.cause ?: e
+                    lines += "【EthernetManager】isAvailable = ${cause.javaClass.simpleName}: ${cause.message}"
+                }
+            }
+        } catch (e: Throwable) {
+            lines += "【EthernetManager】${e.javaClass.simpleName}: ${e.message}"
+        }
+        lines += ""
+
         try {
             val names = File("/sys/class/net").list()?.toList().orEmpty()
                 .filter { it.startsWith("eth") || it.startsWith("en") }
