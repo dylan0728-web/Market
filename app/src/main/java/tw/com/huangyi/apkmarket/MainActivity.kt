@@ -288,6 +288,17 @@ class MainActivity : Activity() {
         layout.addView(title)
         layout.addView(detail)
 
+        if (BuildConfig.HY_TEST_BUILD && authorizationErrorMessage.isNotBlank()) {
+            val diagnostic = TextView(this).apply {
+                text = "診斷：$authorizationErrorMessage"
+                textSize = 16f
+                setTextColor(0xFFFFCC66.toInt())
+                gravity = android.view.Gravity.CENTER
+                setPadding(10, 12, 10, 10)
+            }
+            layout.addView(diagnostic)
+        }
+
         setContentView(layout)
     }
 
@@ -833,115 +844,57 @@ class MainActivity : Activity() {
         return mac
     }
 
+    // 9MAX 專用測試：只允許讀取 Ethernet eth* 介面，絕不退回 WLAN MAC。
     private fun readHardwareMac(): String {
-        val preferredNames = listOf("eth0", "wlan0", "wlan1", "en0")
+        val interfaces = try {
+            NetworkInterface.getNetworkInterfaces()
+        } catch (e: Exception) {
+            authorizationErrorMessage = "NetworkInterface 查詢失敗：${e.javaClass.simpleName}"
+            null
+        }
 
-        for (name in preferredNames) {
+        if (interfaces == null) {
+            if (authorizationErrorMessage == "正在讀取機器 MAC") {
+                authorizationErrorMessage = "Android 未回傳網路介面清單"
+            }
+            return ""
+        }
+
+        val ethernet = mutableListOf<NetworkInterface>()
+        while (interfaces.hasMoreElements()) {
+            val item = interfaces.nextElement()
+            val name = item.name.lowercase(Locale.ROOT)
+            if (name == "eth0" || name.startsWith("eth")) {
+                ethernet.add(item)
+            }
+        }
+
+        if (ethernet.isEmpty()) {
+            authorizationErrorMessage = "找不到 Ethernet eth0/eth* 介面；已禁止使用 WLAN MAC"
+            return ""
+        }
+
+        for (networkInterface in ethernet.sortedBy { it.name }) {
             try {
-                val addressFile = File("/sys/class/net/$name/address")
+                val hardwareAddress = networkInterface.hardwareAddress
+                if (hardwareAddress == null) {
+                    authorizationErrorMessage =
+                        "${networkInterface.name} 存在，但 Android 回傳 hardwareAddress=null"
+                    continue
+                }
 
-                if (addressFile.exists() && addressFile.canRead()) {
-                    val mac = normalizeMacAddress(addressFile.readText().trim())
-                    if (mac.isNotBlank()) return mac
+                val rawMac = hardwareAddress.joinToString("") {
+                    "%02X".format(it.toInt() and 0xFF)
+                }
+                val mac = normalizeMacAddress(rawMac)
+                if (mac.isNotBlank()) {
+                    authorizationErrorMessage = "已由 ${networkInterface.name} 取得 Ethernet MAC"
+                    return mac
                 }
             } catch (e: Exception) {
+                authorizationErrorMessage =
+                    "${networkInterface.name} 讀取失敗：${e.javaClass.simpleName}"
             }
-        }
-
-        try {
-            val networkFiles = File("/sys/class/net").listFiles()
-
-            if (networkFiles != null) {
-                val excludedPrefixes = listOf(
-                    "lo", "dummy", "tun", "tap", "rmnet",
-                    "p2p", "sit", "ip6tnl", "veth", "docker", "br-"
-                )
-
-                val candidates = networkFiles
-                    .filter { file ->
-                        val name = file.name.lowercase(Locale.ROOT)
-                        !preferredNames.contains(name) &&
-                            excludedPrefixes.none { name.startsWith(it) }
-                    }
-                    .sortedBy { file ->
-                        val name = file.name.lowercase(Locale.ROOT)
-                        when {
-                            name.startsWith("eth") -> 0
-                            name.startsWith("en") -> 1
-                            name.startsWith("wlan") -> 2
-                            name.startsWith("wifi") -> 3
-                            else -> 4
-                        }
-                    }
-
-                for (networkFile in candidates) {
-                    try {
-                        val addressFile = File(networkFile, "address")
-                        if (!addressFile.exists() || !addressFile.canRead()) continue
-
-                        val mac = normalizeMacAddress(addressFile.readText().trim())
-                        if (mac.isNotBlank()) return mac
-                    } catch (e: Exception) {
-                    }
-                }
-            }
-        } catch (e: Exception) {
-        }
-
-        try {
-            val enumeration = NetworkInterface.getNetworkInterfaces()
-
-            if (enumeration != null) {
-                val allInterfaces = mutableListOf<NetworkInterface>()
-
-                while (enumeration.hasMoreElements()) {
-                    allInterfaces.add(enumeration.nextElement())
-                }
-
-                val excludedPrefixes = listOf(
-                    "lo", "dummy", "tun", "tap", "rmnet",
-                    "p2p", "sit", "ip6tnl", "veth", "docker", "br-"
-                )
-
-                val candidates = allInterfaces
-                    .filter { networkInterface ->
-                        val name = networkInterface.name.lowercase(Locale.ROOT)
-
-                        try {
-                            !networkInterface.isLoopback &&
-                                !networkInterface.isVirtual &&
-                                excludedPrefixes.none { name.startsWith(it) }
-                        } catch (e: Exception) {
-                            false
-                        }
-                    }
-                    .sortedBy { networkInterface ->
-                        val name = networkInterface.name.lowercase(Locale.ROOT)
-                        when {
-                            name.startsWith("eth") -> 0
-                            name.startsWith("en") -> 1
-                            name.startsWith("wlan") -> 2
-                            name.startsWith("wifi") -> 3
-                            else -> 4
-                        }
-                    }
-
-                for (networkInterface in candidates) {
-                    try {
-                        val hardwareAddress =
-                            networkInterface.hardwareAddress ?: continue
-
-                        val rawMac = hardwareAddress.joinToString("") {
-                            "%02X".format(it.toInt() and 0xFF)
-                        }
-
-                        val mac = normalizeMacAddress(rawMac)
-                        if (mac.isNotBlank()) return mac
-                    } catch (e: Exception) {
-                    }
-                }
-            }
-        } catch (e: Exception) {
         }
 
         return ""
