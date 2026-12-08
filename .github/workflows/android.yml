@@ -10,6 +10,7 @@ on:
       - android7-compat-work
       - android7-compat-release
       - android5-compat-test
+      - android7-compat-9max-test
 
 permissions:
   contents: write
