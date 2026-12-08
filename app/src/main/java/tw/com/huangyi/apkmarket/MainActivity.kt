@@ -961,7 +961,7 @@ class MainActivity : Activity() {
             process.waitFor()
             val propertyLines = propertyText.lineSequence()
             for (line in propertyLines) {
-                val match = Regex("""^\\[([^]]+)]\\s*:\\s*\\[([^]]*)]$""").find(line.trim()) ?: continue
+                val match = Regex("""^\[([^]]+)]\s*:\s*\[([^]]*)]$""").find(line.trim()) ?: continue
                 val key = match.groupValues[1].lowercase(Locale.ROOT)
                 val value = match.groupValues[2].trim()
                 val ethernetKey = key.contains("eth") || key.contains("ethernet") || key.contains("gmac")
