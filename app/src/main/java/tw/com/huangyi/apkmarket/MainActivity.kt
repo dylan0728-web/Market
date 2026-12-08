@@ -315,7 +315,8 @@ class MainActivity : Activity() {
                 authorizationDeviceMac = deviceMac
 
                 if (deviceMac.isBlank()) {
-                    throw Exception("無法讀取機器 MAC，請確認電視盒網卡")
+                    val readDiagnostic = authorizationErrorMessage
+                    throw Exception("無法讀取機器 MAC；$readDiagnostic")
                 }
 
                 authorizationErrorMessage = "正在連線 MEGA 下載授權檔"
@@ -846,57 +847,91 @@ class MainActivity : Activity() {
 
     // 9MAX 專用測試：只允許讀取 Ethernet eth* 介面，絕不退回 WLAN MAC。
     private fun readHardwareMac(): String {
+        val diagnostics = mutableListOf<String>()
+
+        // 先直接讀取 Ethernet sysfs；只接受 eth* / en*，絕不使用 WLAN MAC。
+        val sysNet = File("/sys/class/net")
+        val sysInterfaces = try {
+            sysNet.listFiles()?.map { it.name } ?: emptyList()
+        } catch (e: Exception) {
+            diagnostics.add("sysfs 網卡清單讀取失敗：${e.javaClass.simpleName}")
+            emptyList()
+        }
+        val ethernetNames = (listOf("eth0") + sysInterfaces)
+            .distinct()
+            .filter {
+                val name = it.lowercase(Locale.ROOT)
+                name.startsWith("eth") || name.startsWith("en")
+            }
+
+        if (ethernetNames.isEmpty()) {
+            diagnostics.add("sysfs 未列出 eth*/en* 網卡")
+        }
+
+        for (name in ethernetNames) {
+            try {
+                val addressFile = File("/sys/class/net/$name/address")
+                val raw = addressFile.readText().trim()
+                val mac = normalizeMacAddress(raw)
+                if (mac.isNotBlank()) {
+                    authorizationErrorMessage = "已由 /sys/class/net/$name/address 取得 Ethernet MAC"
+                    return mac
+                }
+                diagnostics.add("$name/address 內容不是有效 MAC")
+            } catch (e: Exception) {
+                diagnostics.add("$name/address 讀取失敗：${e.javaClass.simpleName}")
+            }
+        }
+
+        // sysfs 不可讀時，再嘗試 Android NetworkInterface API。
         val interfaces = try {
             NetworkInterface.getNetworkInterfaces()
         } catch (e: Exception) {
-            authorizationErrorMessage = "NetworkInterface 查詢失敗：${e.javaClass.simpleName}"
+            diagnostics.add("NetworkInterface 查詢失敗：${e.javaClass.simpleName}")
             null
         }
 
         if (interfaces == null) {
-            if (authorizationErrorMessage == "正在讀取機器 MAC") {
-                authorizationErrorMessage = "Android 未回傳網路介面清單"
+            diagnostics.add("Android 未回傳網路介面清單")
+        } else {
+            val ethernet = mutableListOf<NetworkInterface>()
+            while (interfaces.hasMoreElements()) {
+                val item = interfaces.nextElement()
+                val name = item.name.lowercase(Locale.ROOT)
+                if (name.startsWith("eth") || name.startsWith("en")) {
+                    ethernet.add(item)
+                }
             }
-            return ""
-        }
 
-        val ethernet = mutableListOf<NetworkInterface>()
-        while (interfaces.hasMoreElements()) {
-            val item = interfaces.nextElement()
-            val name = item.name.lowercase(Locale.ROOT)
-            if (name == "eth0" || name.startsWith("eth")) {
-                ethernet.add(item)
+            if (ethernet.isEmpty()) {
+                diagnostics.add("NetworkInterface 未列出 eth*/en* 介面")
             }
-        }
 
-        if (ethernet.isEmpty()) {
-            authorizationErrorMessage = "找不到 Ethernet eth0/eth* 介面；已禁止使用 WLAN MAC"
-            return ""
-        }
+            for (networkInterface in ethernet.sortedBy { it.name }) {
+                try {
+                    val hardwareAddress = networkInterface.hardwareAddress
+                    if (hardwareAddress == null) {
+                        diagnostics.add("${networkInterface.name} hardwareAddress=null")
+                        continue
+                    }
 
-        for (networkInterface in ethernet.sortedBy { it.name }) {
-            try {
-                val hardwareAddress = networkInterface.hardwareAddress
-                if (hardwareAddress == null) {
-                    authorizationErrorMessage =
-                        "${networkInterface.name} 存在，但 Android 回傳 hardwareAddress=null"
-                    continue
+                    val rawMac = hardwareAddress.joinToString("") {
+                        "%02X".format(it.toInt() and 0xFF)
+                    }
+                    val mac = normalizeMacAddress(rawMac)
+                    if (mac.isNotBlank()) {
+                        authorizationErrorMessage = "已由 NetworkInterface ${networkInterface.name} 取得 Ethernet MAC"
+                        return mac
+                    }
+                    diagnostics.add("${networkInterface.name} 回傳的 MAC 格式無效")
+                } catch (e: Exception) {
+                    diagnostics.add("${networkInterface.name} 讀取失敗：${e.javaClass.simpleName}")
                 }
-
-                val rawMac = hardwareAddress.joinToString("") {
-                    "%02X".format(it.toInt() and 0xFF)
-                }
-                val mac = normalizeMacAddress(rawMac)
-                if (mac.isNotBlank()) {
-                    authorizationErrorMessage = "已由 ${networkInterface.name} 取得 Ethernet MAC"
-                    return mac
-                }
-            } catch (e: Exception) {
-                authorizationErrorMessage =
-                    "${networkInterface.name} 讀取失敗：${e.javaClass.simpleName}"
             }
         }
 
+        authorizationErrorMessage =
+            "僅允許 Ethernet，未使用 WLAN。 " + diagnostics.joinToString("；")
         return ""
     }
 
