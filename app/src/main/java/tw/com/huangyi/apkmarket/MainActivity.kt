@@ -879,7 +879,7 @@ class MainActivity : Activity() {
                             val mac = normalizeMacAddress(addressFile.readText().trim())
                             diagnostic.add("sysfs ${networkFile.name}: 可讀，MAC=${mac.ifBlank { "格式無效" }}")
                             if (mac.isNotBlank()) {
-                                macReadDiagnostic = diagnostic.joinToString("\\n")
+                                macReadDiagnostic = diagnostic.joinToString("\n")
                                 return mac
                             }
                         } else {
@@ -925,7 +925,7 @@ class MainActivity : Activity() {
                     )
 
                     if (isEthernet && mac.isNotBlank()) {
-                        macReadDiagnostic = diagnostic.joinToString("\\n")
+                        macReadDiagnostic = diagnostic.joinToString("\n")
                         return mac
                     }
                 }
@@ -934,7 +934,7 @@ class MainActivity : Activity() {
             diagnostic.add("NetworkInterface 掃描失敗：${e.javaClass.simpleName}: ${e.message ?: "未知錯誤"}")
         }
 
-        macReadDiagnostic = diagnostic.joinToString("\\n").ifBlank { "沒有取得任何網卡診斷資料" }
+        macReadDiagnostic = diagnostic.joinToString("\n").ifBlank { "沒有取得任何網卡診斷資料" }
         return ""
     }
 
