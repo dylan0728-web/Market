@@ -354,7 +354,7 @@ class MainActivity : Activity() {
         }
 
         val view = TextView(this).apply {
-            text = lines.joinToString("\\n")
+            text = lines.joinToString("\n")
             textSize = 18f
             setTextColor(0xFFFFFFFF.toInt())
             setBackgroundColor(0xFF101820.toInt())
