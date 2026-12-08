@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T07:41:01Z",
+  "generated_at": "2026-12-08T20:24:46Z",
   "apps": [
     {
       "name": "AirScreen_2.3.1.apk",
@@ -75,7 +75,7 @@
     },
     {
       "name": "HY.apk",
-      "size": 3351488,
+      "size": 3895164,
       "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/HY.apk",
       "version": "market-update",
       "release_tag": "market-update",
