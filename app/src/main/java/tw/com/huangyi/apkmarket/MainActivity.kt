@@ -312,13 +312,10 @@ class MainActivity : Activity() {
             } else {
                 lines += "【EthernetManager】class = ${service.javaClass.name}"
                 try {
-                    val methods = service.javaClass.methods
-                        .filter { it.name.contains("mac", true) || it.name.contains("hardware", true) || it.name.contains("address", true) || it.name.contains("interface", true) || it.name.contains("config", true) }
-                        .map { it.toGenericString() }
-                        .distinct()
-                        .sorted()
-                    lines += "【EthernetManager methods】"
-                    if (methods.isEmpty()) lines += "(沒有相關公開方法)" else lines.addAll(methods)
+                    val hasMacGetter = service.javaClass.methods.any {
+                        it.name.contains("mac", true) || it.name.contains("hardwareAddress", true)
+                    }
+                    lines += "【EthernetManager】MAC getter = " + if (hasMacGetter) "有" else "沒有"
                 } catch (e: Throwable) {
                     lines += "【EthernetManager methods】${e.javaClass.simpleName}: ${e.message}"
                 }
@@ -349,7 +346,7 @@ class MainActivity : Activity() {
                         Regex("""(?i)mac|ethernet|\beth[0-9]*\b|gmac|hwaddr""").containsMatchIn(it)
                     }
                     lines += "【系統屬性】符合 MAC/Ethernet 關鍵字：${matches.size}"
-                    if (matches.isEmpty()) lines += "（沒有相關屬性）" else lines.addAll(matches.take(80))
+                    if (matches.isEmpty()) lines += "（沒有相關屬性）" else lines.addAll(matches.take(8))
                 } catch (e: Throwable) {
                     lines += "【系統屬性】${e.javaClass.simpleName}: ${e.message}"
                 }
@@ -364,7 +361,7 @@ class MainActivity : Activity() {
                             .containsMatchIn(it)
                     }
                     lines += "【Binder服務】符合 Ethernet/MAC/Vendor：${matches.size}"
-                    if (matches.isEmpty()) lines += "（沒有額外相關服務）" else lines.addAll(matches.take(100))
+                    if (matches.isEmpty()) lines += "（沒有額外相關服務）" else lines.addAll(matches.take(10))
                 } catch (e: Throwable) {
                     lines += "【Binder服務】${e.javaClass.simpleName}: ${e.message}"
                 }
@@ -463,15 +460,22 @@ class MainActivity : Activity() {
             lines += "【JNI ioctl】${e.javaClass.simpleName}: ${e.message}"
         }
 
+        // Keep the complete result visible on TV screens without requiring remote scrolling.
         val view = TextView(this).apply {
             text = lines.joinToString("\n")
-            textSize = 18f
+            textSize = 13f
             setTextColor(0xFFFFFFFF.toInt())
             setBackgroundColor(0xFF101820.toInt())
-            setPadding(28, 28, 28, 28)
+            setPadding(14, 10, 14, 10)
+            setLineSpacing(0f, 0.92f)
             setTextIsSelectable(true)
         }
-        setContentView(android.widget.ScrollView(this).apply { addView(view) })
+        setContentView(android.widget.ScrollView(this).apply {
+            isFillViewport = true
+            isFocusable = true
+            isFocusableInTouchMode = true
+            addView(view)
+        })
     }
 
     // =====================================================
