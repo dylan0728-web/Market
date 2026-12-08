@@ -330,6 +330,29 @@ class MainActivity : Activity() {
                     val cause = e.cause ?: e
                     lines += "【EthernetManager】getAvailableInterfaces = ${cause.javaClass.simpleName}: ${cause.message}"
                 }
+                // Probe the framework configuration object; this should contain IP config, not a hardware MAC.
+                try {
+                    val method = service.javaClass.getMethod("getConfiguration", String::class.java)
+                    val config = method.invoke(service, "eth0")
+                    lines += "【EthernetManager getConfiguration】class = ${config?.javaClass?.name ?: "null"}"
+                    lines += "【EthernetManager getConfiguration】value = ${config?.toString() ?: "null"}"
+                } catch (e: Throwable) {
+                    val cause = e.cause ?: e
+                    lines += "【EthernetManager getConfiguration】${cause.javaClass.simpleName}: ${cause.message}"
+                }
+                // Search read-only Android system properties for Ethernet MAC identifiers.
+                try {
+                    val process = ProcessBuilder("/system/bin/getprop").redirectErrorStream(true).start()
+                    val output = process.inputStream.bufferedReader().use { it.readLines() }
+                    process.waitFor()
+                    val matches = output.filter {
+                        Regex("""(?i)mac|ethernet|\\beth[0-9]*\\b|gmac|hwaddr""").containsMatchIn(it)
+                    }
+                    lines += "【系統屬性】符合 MAC/Ethernet 關鍵字：${matches.size}"
+                    if (matches.isEmpty()) lines += "（沒有相關屬性）" else lines.addAll(matches.take(80))
+                } catch (e: Throwable) {
+                    lines += "【系統屬性】${e.javaClass.simpleName}: ${e.message}"
+                }
                 try {
                     val method = service.javaClass.getMethod("isAvailable", String::class.java)
                     lines += "【EthernetManager】isAvailable(eth0) = ${method.invoke(service, "eth0")}"
