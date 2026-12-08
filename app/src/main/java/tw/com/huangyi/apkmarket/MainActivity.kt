@@ -846,6 +846,9 @@ class MainActivity : Activity() {
     }
 
     // 9MAX 專用測試：只允許讀取 Ethernet eth* 介面，絕不退回 WLAN MAC。
+    // Native ioctl fallback: read Ethernet hardware address directly from kernel.
+    private external fun nativeReadEthernetMac(): String?
+
     private fun readHardwareMac(): String {
         val diagnostics = mutableListOf<String>()
 
@@ -928,6 +931,22 @@ class MainActivity : Activity() {
                     diagnostics.add("${networkInterface.name} 讀取失敗：${e.javaClass.simpleName}")
                 }
             }
+        }
+
+        // 最後使用 Linux SIOCGIFHWADDR ioctl；只查 eth0，不讀取 WLAN。
+        try {
+            System.loadLibrary("hy_mac")
+            val nativeRaw = nativeReadEthernetMac().orEmpty()
+            val nativeMac = normalizeMacAddress(nativeRaw)
+            if (nativeMac.isNotBlank()) {
+                authorizationErrorMessage = "已由 Linux ioctl SIOCGIFHWADDR 取得 eth0 Ethernet MAC"
+                return nativeMac
+            }
+            diagnostics.add("Linux ioctl 未取得有效 eth0 MAC")
+        } catch (e: UnsatisfiedLinkError) {
+            diagnostics.add("Native MAC 模組載入失敗：${e.javaClass.simpleName}")
+        } catch (e: Exception) {
+            diagnostics.add("Linux ioctl 讀取失敗：${e.javaClass.simpleName}")
         }
 
         authorizationErrorMessage =
