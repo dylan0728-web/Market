@@ -346,13 +346,61 @@ class MainActivity : Activity() {
                     val output = process.inputStream.bufferedReader().use { it.readLines() }
                     process.waitFor()
                     val matches = output.filter {
-                        Regex("""(?i)mac|ethernet|\\beth[0-9]*\\b|gmac|hwaddr""").containsMatchIn(it)
+                        Regex("""(?i)mac|ethernet|\beth[0-9]*\b|gmac|hwaddr""").containsMatchIn(it)
                     }
                     lines += "【系統屬性】符合 MAC/Ethernet 關鍵字：${matches.size}"
                     if (matches.isEmpty()) lines += "（沒有相關屬性）" else lines.addAll(matches.take(80))
                 } catch (e: Throwable) {
                     lines += "【系統屬性】${e.javaClass.simpleName}: ${e.message}"
                 }
+                // Inspect Binder service names for vendor Ethernet/MAC services; no dumpsys is invoked.
+                try {
+                    val process = ProcessBuilder("/system/bin/service", "list")
+                        .redirectErrorStream(true).start()
+                    val output = process.inputStream.bufferedReader().use { it.readLines() }
+                    process.waitFor()
+                    val matches = output.filter {
+                        Regex("""(?i)ethernet|\\bmac\\b|gmac|amlogic|vendor.*net|net.*vendor""")
+                            .containsMatchIn(it)
+                    }
+                    lines += "【Binder服務】符合 Ethernet/MAC/Vendor：${matches.size}"
+                    if (matches.isEmpty()) lines += "（沒有額外相關服務）" else lines.addAll(matches.take(100))
+                } catch (e: Throwable) {
+                    lines += "【Binder服務】${e.javaClass.simpleName}: ${e.message}"
+                }
+
+                // Check likely read-only Device Tree / driver MAC attributes without touching WLAN.
+                val macPaths = listOf(
+                    "/sys/class/net/eth0/perm_address",
+                    "/sys/firmware/devicetree/base/soc/ethernet@fdc00000/mac-address",
+                    "/sys/firmware/devicetree/base/soc/ethernet@fdc00000/local-mac-address",
+                    "/sys/firmware/devicetree/base/ethernet@fdc00000/mac-address",
+                    "/sys/firmware/devicetree/base/ethernet@fdc00000/local-mac-address",
+                    "/proc/device-tree/soc/ethernet@fdc00000/mac-address",
+                    "/proc/device-tree/soc/ethernet@fdc00000/local-mac-address",
+                    "/proc/device-tree/ethernet@fdc00000/mac-address",
+                    "/proc/device-tree/ethernet@fdc00000/local-mac-address"
+                )
+                lines += "【Device Tree / Driver MAC 路徑】"
+                for (path in macPaths) {
+                    try {
+                        val file = File(path)
+                        if (!file.exists()) {
+                            lines += "${path} = 不存在"
+                        } else {
+                            val bytes = file.readBytes()
+                            val value = if (bytes.size == 6) {
+                                bytes.joinToString(":") { "%02X".format(it.toInt() and 0xFF) }
+                            } else {
+                                bytes.toString(Charsets.US_ASCII).trim().trim('\u0000')
+                            }
+                            lines += "${path} = ${value}"
+                        }
+                    } catch (e: Throwable) {
+                        lines += "${path} = ${e.javaClass.simpleName}: ${e.message}"
+                    }
+                }
+
                 try {
                     val method = service.javaClass.getMethod("isAvailable", String::class.java)
                     lines += "【EthernetManager】isAvailable(eth0) = ${method.invoke(service, "eth0")}"
