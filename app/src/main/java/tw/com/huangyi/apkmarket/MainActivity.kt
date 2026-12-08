@@ -860,7 +860,7 @@ class MainActivity : Activity() {
                 .start()
             val dumpText = process.inputStream.bufferedReader().use { it.readText() }
             process.waitFor()
-            val match = Regex("""(?s)eth0:EthernetNetworkFactory.*?hwAddress:\\s*([0-9A-Fa-f:.-]{12,17})""", RegexOption.IGNORE_CASE)
+            val match = Regex("""(?s)eth0:EthernetNetworkFactory.*?hwAddress:\s*([0-9A-Fa-f:.-]{12,17})""", RegexOption.IGNORE_CASE)
                 .find(dumpText)
             val dumpMac = normalizeMacAddress(match?.groupValues?.get(1).orEmpty())
             if (dumpMac.isNotBlank()) {
