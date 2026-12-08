@@ -2,13 +2,13 @@
 #include <sys/socket.h>
 #include <sys/ioctl.h>
 #include <net/if.h>
-#include <ifaddrs.h>
 #include <unistd.h>
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
 #include <string>
 #include <set>
+#include <dirent.h>
 
 static bool isEthernetName(const char* name) {
     if (name == nullptr) return false;
@@ -29,11 +29,8 @@ static bool readMacForInterface(int fd, const char* name, char* output, size_t s
 
     const unsigned char* mac =
         reinterpret_cast<const unsigned char*>(request.ifr_hwaddr.sa_data);
-
     bool allZero = true;
-    for (int i = 0; i < 6; ++i) {
-        if (mac[i] != 0) allZero = false;
-    }
+    for (int i = 0; i < 6; ++i) if (mac[i] != 0) allZero = false;
     if (allZero) {
         if (errorCode) *errorCode = 99;
         return false;
@@ -47,7 +44,7 @@ static bool readMacForInterface(int fd, const char* name, char* output, size_t s
 extern "C" JNIEXPORT jstring JNICALL
 Java_tw_com_huangyi_apkmarket_MainActivity_nativeReadEthernetMac(
         JNIEnv* env, jobject /* thiz */) {
-    const int fd = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
+    const int fd = socket(AF_INET, SOCK_DGRAM, 0);
     if (fd < 0) {
         char error[96];
         std::snprintf(error, sizeof(error), "ERR:socket errno=%d (%s)",
@@ -57,30 +54,27 @@ Java_tw_com_huangyi_apkmarket_MainActivity_nativeReadEthernetMac(
 
     char output[18] = {0};
     int lastError = 0;
-
-    // Prefer the known Ethernet interface.
     if (readMacForInterface(fd, "eth0", output, sizeof(output), &lastError)) {
         close(fd);
         return env->NewStringUTF(output);
     }
 
-    // Some vendor kernels expose Ethernet under another eth*/en* name.
-    struct ifaddrs* addresses = nullptr;
-    std::set<std::string> tried;
-    tried.insert("eth0");
-
-    if (getifaddrs(&addresses) == 0 && addresses != nullptr) {
-        for (struct ifaddrs* item = addresses; item != nullptr; item = item->ifa_next) {
-            if (!item->ifa_name || !isEthernetName(item->ifa_name)) continue;
-            if (!tried.insert(item->ifa_name).second) continue;
-
-            if (readMacForInterface(fd, item->ifa_name, output, sizeof(output), &lastError)) {
-                freeifaddrs(addresses);
+    // Enumerate only Ethernet-style names from sysfs. Never inspect wlan/wifi.
+    DIR* directory = opendir("/sys/class/net");
+    if (directory != nullptr) {
+        struct dirent* entry;
+        std::set<std::string> tried;
+        tried.insert("eth0");
+        while ((entry = readdir(directory)) != nullptr) {
+            const char* name = entry->d_name;
+            if (!isEthernetName(name) || !tried.insert(name).second) continue;
+            if (readMacForInterface(fd, name, output, sizeof(output), &lastError)) {
+                closedir(directory);
                 close(fd);
                 return env->NewStringUTF(output);
             }
         }
-        freeifaddrs(addresses);
+        closedir(directory);
     } else if (lastError == 0) {
         lastError = errno;
     }
@@ -88,9 +82,9 @@ Java_tw_com_huangyi_apkmarket_MainActivity_nativeReadEthernetMac(
     close(fd);
     char error[160];
     std::snprintf(error, sizeof(error),
-                  "ERR:eth0/eth*/en* SIOCGIFHWADDR errno=%d (%s)",
+                  "ERR:eth0/eth*/en* ioctl errno=%d (%s)",
                   lastError, lastError == 99 ? "zero MAC" : std::strerror(lastError));
     return env->NewStringUTF(error);
 }
 
-// Native Ethernet-only reader; never enumerates wlan/wifi interfaces.
+// Ethernet-only JNI reader. WLAN interfaces are never queried.
