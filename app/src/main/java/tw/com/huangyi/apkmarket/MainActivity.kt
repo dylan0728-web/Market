@@ -852,6 +852,25 @@ class MainActivity : Activity() {
     private fun readHardwareMac(): String {
         val diagnostics = mutableListOf<String>()
 
+        // 9MAX Android 14：使用可由 ADB 授予的 DUMP 權限讀取 EthernetTracker。
+        // 僅解析 eth0 的 hwAddress，絕不使用 WLAN。
+        try {
+            val process = ProcessBuilder("/system/bin/dumpsys", "ethernet")
+                .redirectErrorStream(true)
+                .start()
+            val dumpText = process.inputStream.bufferedReader().use { it.readText() }
+            process.waitFor()
+            val match = Regex("""(?s)eth0:EthernetNetworkFactory.*?hwAddress:\\s*([0-9A-Fa-f:.-]{12,17})""", RegexOption.IGNORE_CASE)
+                .find(dumpText)
+            val dumpMac = normalizeMacAddress(match?.groupValues?.get(1).orEmpty())
+            if (dumpMac.isNotBlank()) {
+                authorizationErrorMessage = "已由 Android Ethernet 系統服務取得 eth0 MAC"
+                return dumpMac
+            }
+            diagnostics.add("dumpsys ethernet 未取得 eth0 hwAddress")
+        } catch (e: Exception) {
+            diagnostics.add("dumpsys ethernet 讀取失敗：${e.javaClass.simpleName}")
+        }
         // 先直接讀取 Ethernet sysfs；只接受 eth* / en*，絕不使用 WLAN MAC。
         val sysNet = File("/sys/class/net")
         val sysInterfaces = try {
