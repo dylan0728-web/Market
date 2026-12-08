@@ -453,11 +453,41 @@ class MainActivity : Activity() {
         }
         lines += ""
 
+        // Direct lookup is limited to eth0; never enumerate or query WLAN interfaces.
+        try {
+            val ethernet = NetworkInterface.getByName("eth0")
+            if (ethernet == null) {
+                lines += "【Java getByName(eth0)】null"
+            } else {
+                lines += "【Java getByName(eth0)】找到介面"
+                lines += "【Java eth0 isUp】${runCatching { ethernet.isUp }.fold({ it.toString() }, { "ERR:${it.javaClass.simpleName}:${it.message}" })}"
+                try {
+                    val bytes = ethernet.hardwareAddress
+                    lines += "【Java eth0 hardwareAddress】${bytes?.joinToString(":") { "%02X".format(it.toInt() and 0xFF) } ?: "null"}"
+                } catch (e: Throwable) {
+                    lines += "【Java eth0 hardwareAddress】${e.javaClass.simpleName}: ${e.message}"
+                }
+            }
+        } catch (e: Throwable) {
+            lines += "【Java getByName(eth0)】${e.javaClass.simpleName}: ${e.message}"
+        }
+
         try {
             System.loadLibrary("hy_mac")
             lines += "【JNI ioctl】${nativeReadEthernetMac() ?: "null"}"
         } catch (e: Throwable) {
             lines += "【JNI ioctl】${e.javaClass.simpleName}: ${e.message}"
+        }
+
+        // Persist the entire diagnostic in app-specific external storage for ADB pull.
+        val report = lines.joinToString("\\n") + "\\n"
+        try {
+            val reportFile = File(getExternalFilesDir(null) ?: filesDir, "hy_mac_diagnostic.txt")
+            reportFile.writeText(report, Charsets.UTF_8)
+            lines += ""
+            lines += "【診斷檔案】已寫入：${reportFile.absolutePath}"
+        } catch (e: Throwable) {
+            lines += "【診斷檔案】寫入失敗：${e.javaClass.simpleName}: ${e.message}"
         }
 
         // Keep the complete result visible on TV screens without requiring remote scrolling.
