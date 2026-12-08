@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(hy_mac)
+add_library(hy_mac SHARED hy_mac.cpp)
+find_library(log-lib log)
+target_link_libraries(hy_mac ${log-lib})

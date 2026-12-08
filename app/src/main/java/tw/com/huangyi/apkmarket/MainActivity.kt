@@ -304,7 +304,8 @@ class MainActivity : Activity() {
                 authorizationDeviceMac = deviceMac
 
                 if (deviceMac.isBlank()) {
-                    throw Exception("無法讀取機器 MAC，請確認電視盒網卡")
+                    val readDiagnostic = authorizationErrorMessage
+                    throw Exception("無法讀取機器 MAC；$readDiagnostic")
                 }
 
                 authorizationErrorMessage = "正在連線 MEGA 下載授權檔"
@@ -833,117 +834,160 @@ class MainActivity : Activity() {
         return mac
     }
 
-    private fun readHardwareMac(): String {
-        val preferredNames = listOf("eth0", "wlan0", "wlan1", "en0")
+    // 9MAX 專用測試：只允許讀取 Ethernet eth* 介面，絕不退回 WLAN MAC。
+    // Native ioctl fallback: read Ethernet hardware address directly from kernel.
+    private external fun nativeReadEthernetMac(): String?
 
-        for (name in preferredNames) {
+    private fun readHardwareMac(): String {
+        val diagnostics = mutableListOf<String>()
+
+        // 9MAX Android 14：使用可由 ADB 授予的 DUMP 權限讀取 EthernetTracker。
+        // 僅解析 eth0 的 hwAddress，絕不使用 WLAN。
+        try {
+            val process = ProcessBuilder("/system/bin/dumpsys", "ethernet")
+                .redirectErrorStream(true)
+                .start()
+            val dumpText = process.inputStream.bufferedReader().use { it.readText() }
+            process.waitFor()
+            val match = Regex("""(?s)eth0:EthernetNetworkFactory.*?hwAddress:\s*([0-9A-Fa-f:.-]{12,17})""", RegexOption.IGNORE_CASE)
+                .find(dumpText)
+            val dumpMac = normalizeMacAddress(match?.groupValues?.get(1).orEmpty())
+            if (dumpMac.isNotBlank()) {
+                authorizationErrorMessage = "已由 Android Ethernet 系統服務取得 eth0 MAC"
+                return dumpMac
+            }
+            diagnostics.add("dumpsys ethernet 未取得 eth0 hwAddress")
+        } catch (e: Exception) {
+            diagnostics.add("dumpsys ethernet 讀取失敗：${e.javaClass.simpleName}")
+        }
+        // 先直接讀取 Ethernet sysfs；只接受 eth* / en*，絕不使用 WLAN MAC。
+        val sysNet = File("/sys/class/net")
+        val sysInterfaces = try {
+            sysNet.listFiles()?.map { it.name } ?: emptyList()
+        } catch (e: Exception) {
+            diagnostics.add("sysfs 網卡清單讀取失敗：${e.javaClass.simpleName}")
+            emptyList()
+        }
+        val ethernetNames = (listOf("eth0") + sysInterfaces)
+            .distinct()
+            .filter {
+                val name = it.lowercase(Locale.ROOT)
+                name.startsWith("eth") || name.startsWith("en")
+            }
+
+        if (ethernetNames.isEmpty()) {
+            diagnostics.add("sysfs 未列出 eth*/en* 網卡")
+        }
+
+        for (name in ethernetNames) {
             try {
                 val addressFile = File("/sys/class/net/$name/address")
-
-                if (addressFile.exists() && addressFile.canRead()) {
-                    val mac = normalizeMacAddress(addressFile.readText().trim())
-                    if (mac.isNotBlank()) return mac
+                val raw = addressFile.readText().trim()
+                val mac = normalizeMacAddress(raw)
+                if (mac.isNotBlank()) {
+                    authorizationErrorMessage = "已由 /sys/class/net/$name/address 取得 Ethernet MAC"
+                    return mac
                 }
+                diagnostics.add("$name/address 內容不是有效 MAC")
             } catch (e: Exception) {
+                diagnostics.add("$name/address 讀取失敗：${e.javaClass.simpleName}")
             }
         }
 
-        try {
-            val networkFiles = File("/sys/class/net").listFiles()
-
-            if (networkFiles != null) {
-                val excludedPrefixes = listOf(
-                    "lo", "dummy", "tun", "tap", "rmnet",
-                    "p2p", "sit", "ip6tnl", "veth", "docker", "br-"
-                )
-
-                val candidates = networkFiles
-                    .filter { file ->
-                        val name = file.name.lowercase(Locale.ROOT)
-                        !preferredNames.contains(name) &&
-                            excludedPrefixes.none { name.startsWith(it) }
-                    }
-                    .sortedBy { file ->
-                        val name = file.name.lowercase(Locale.ROOT)
-                        when {
-                            name.startsWith("eth") -> 0
-                            name.startsWith("en") -> 1
-                            name.startsWith("wlan") -> 2
-                            name.startsWith("wifi") -> 3
-                            else -> 4
-                        }
-                    }
-
-                for (networkFile in candidates) {
-                    try {
-                        val addressFile = File(networkFile, "address")
-                        if (!addressFile.exists() || !addressFile.canRead()) continue
-
-                        val mac = normalizeMacAddress(addressFile.readText().trim())
-                        if (mac.isNotBlank()) return mac
-                    } catch (e: Exception) {
-                    }
-                }
-            }
+        // sysfs 不可讀時，再嘗試 Android NetworkInterface API。
+        val interfaces = try {
+            NetworkInterface.getNetworkInterfaces()
         } catch (e: Exception) {
+            diagnostics.add("NetworkInterface 查詢失敗：${e.javaClass.simpleName}")
+            null
         }
 
-        try {
-            val enumeration = NetworkInterface.getNetworkInterfaces()
-
-            if (enumeration != null) {
-                val allInterfaces = mutableListOf<NetworkInterface>()
-
-                while (enumeration.hasMoreElements()) {
-                    allInterfaces.add(enumeration.nextElement())
-                }
-
-                val excludedPrefixes = listOf(
-                    "lo", "dummy", "tun", "tap", "rmnet",
-                    "p2p", "sit", "ip6tnl", "veth", "docker", "br-"
-                )
-
-                val candidates = allInterfaces
-                    .filter { networkInterface ->
-                        val name = networkInterface.name.lowercase(Locale.ROOT)
-
-                        try {
-                            !networkInterface.isLoopback &&
-                                !networkInterface.isVirtual &&
-                                excludedPrefixes.none { name.startsWith(it) }
-                        } catch (e: Exception) {
-                            false
-                        }
-                    }
-                    .sortedBy { networkInterface ->
-                        val name = networkInterface.name.lowercase(Locale.ROOT)
-                        when {
-                            name.startsWith("eth") -> 0
-                            name.startsWith("en") -> 1
-                            name.startsWith("wlan") -> 2
-                            name.startsWith("wifi") -> 3
-                            else -> 4
-                        }
-                    }
-
-                for (networkInterface in candidates) {
-                    try {
-                        val hardwareAddress =
-                            networkInterface.hardwareAddress ?: continue
-
-                        val rawMac = hardwareAddress.joinToString("") {
-                            "%02X".format(it.toInt() and 0xFF)
-                        }
-
-                        val mac = normalizeMacAddress(rawMac)
-                        if (mac.isNotBlank()) return mac
-                    } catch (e: Exception) {
-                    }
+        if (interfaces == null) {
+            diagnostics.add("Android 未回傳網路介面清單")
+        } else {
+            val ethernet = mutableListOf<NetworkInterface>()
+            while (interfaces.hasMoreElements()) {
+                val item = interfaces.nextElement()
+                val name = item.name.lowercase(Locale.ROOT)
+                if (name.startsWith("eth") || name.startsWith("en")) {
+                    ethernet.add(item)
                 }
             }
-        } catch (e: Exception) {
+
+            if (ethernet.isEmpty()) {
+                diagnostics.add("NetworkInterface 未列出 eth*/en* 介面")
+            }
+
+            for (networkInterface in ethernet.sortedBy { it.name }) {
+                try {
+                    val hardwareAddress = networkInterface.hardwareAddress
+                    if (hardwareAddress == null) {
+                        diagnostics.add("${networkInterface.name} hardwareAddress=null")
+                        continue
+                    }
+
+                    val rawMac = hardwareAddress.joinToString("") {
+                        "%02X".format(it.toInt() and 0xFF)
+                    }
+                    val mac = normalizeMacAddress(rawMac)
+                    if (mac.isNotBlank()) {
+                        authorizationErrorMessage = "已由 NetworkInterface ${networkInterface.name} 取得 Ethernet MAC"
+                        return mac
+                    }
+                    diagnostics.add("${networkInterface.name} 回傳的 MAC 格式無效")
+                } catch (e: Exception) {
+                    diagnostics.add("${networkInterface.name} 讀取失敗：${e.javaClass.simpleName}")
+                }
+            }
         }
 
+        // Native ioctl：先查 eth0，再由核心介面清單尋找 eth*/en*，絕不查 WLAN。
+        try {
+            System.loadLibrary("hy_mac")
+            val nativeRaw = nativeReadEthernetMac().orEmpty()
+            val nativeMac = normalizeMacAddress(nativeRaw)
+            if (nativeMac.isNotBlank()) {
+                authorizationErrorMessage = "已由 Linux ioctl 取得 Ethernet MAC"
+                return nativeMac
+            }
+            if (nativeRaw.startsWith("ERR:")) {
+                diagnostics.add("Linux ioctl：${nativeRaw.removePrefix("ERR:")}")
+            } else {
+                diagnostics.add("Linux ioctl 未取得有效 Ethernet MAC")
+            }
+        } catch (e: UnsatisfiedLinkError) {
+            diagnostics.add("Native MAC 模組載入失敗：${e.javaClass.simpleName}")
+        } catch (e: Exception) {
+            diagnostics.add("Linux ioctl 讀取失敗：${e.javaClass.simpleName}")
+        }
+
+        // 部分 Amlogic 韌體會把有線 MAC 放在明確標示 eth/ethernet 的系統屬性。
+        // 只接受屬性名稱同時含 Ethernet 介面字樣與 MAC/address 字樣的項目。
+        try {
+            val process = ProcessBuilder("/system/bin/getprop").redirectErrorStream(true).start()
+            val propertyText = process.inputStream.bufferedReader().use { it.readText() }
+            process.waitFor()
+            val propertyLines = propertyText.lineSequence()
+            for (line in propertyLines) {
+                val match = Regex("""^\[([^]]+)]\s*:\s*\[([^]]*)]$""").find(line.trim()) ?: continue
+                val key = match.groupValues[1].lowercase(Locale.ROOT)
+                val value = match.groupValues[2].trim()
+                val ethernetKey = key.contains("eth") || key.contains("ethernet") || key.contains("gmac")
+                val macKey = key.contains("mac") || key.contains("hwaddr") || key.contains("address")
+                if (!ethernetKey || !macKey || value.isBlank()) continue
+                val propertyMac = normalizeMacAddress(value)
+                if (propertyMac.isNotBlank()) {
+                    authorizationErrorMessage = "已由 Ethernet 系統屬性 $key 取得 MAC"
+                    return propertyMac
+                }
+            }
+            diagnostics.add("getprop 未找到明確標示 Ethernet 的 MAC 屬性")
+        } catch (e: Exception) {
+            diagnostics.add("Ethernet 系統屬性讀取失敗：${e.javaClass.simpleName}")
+        }
+
+        authorizationErrorMessage =
+            "僅允許 Ethernet，未使用 WLAN。 " + diagnostics.joinToString("；")
         return ""
     }
 
