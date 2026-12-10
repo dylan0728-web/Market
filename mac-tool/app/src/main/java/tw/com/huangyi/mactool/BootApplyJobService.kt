@@ -14,7 +14,6 @@ class BootApplyJobService : JobService() {
                 val prefs = getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE)
                 val mac = prefs.getString(MainActivity.KEY_MAC, null)?.uppercase(Locale.US)
                 if (mac == null || !isValidMac(mac)) {
-                    jobFinished(params, false)
                     return@Thread
                 }
                 var applied = false
