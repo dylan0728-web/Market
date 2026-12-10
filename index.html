@@ -4,16 +4,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HY應用市場</title>
+<title>App Portal</title>
 <style>
 *{box-sizing:border-box}
 :root{
  color-scheme:dark;
- --hy-cyan:#55dcff;
- --hy-blue:#168cff;
- --hy-purple:#756bff;
- --hy-line:rgba(65,174,255,.35);
- --hy-panel:#101e30;
+ --ui-cyan:#55dcff;
+ --ui-blue:#168cff;
+ --ui-purple:#756bff;
+ --ui-line:rgba(65,174,255,.35);
+ --ui-panel:#101e30;
 }
 html{min-height:100%;height:auto;overflow-x:hidden;overflow-y:auto;scroll-behavior:auto}
 body{
@@ -71,15 +71,15 @@ h1{
  position:relative;min-height:70px;padding:10px 14px;
  display:flex;align-items:center;gap:11px;
  background:linear-gradient(135deg,rgba(19,48,78,.97),rgba(7,17,32,.98));
- border:1px solid var(--hy-line);border-radius:5px;
+ border:1px solid var(--ui-line);border-radius:5px;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 8px 24px rgba(0,0,0,.35);
  transition:border-color .18s,box-shadow .18s,transform .18s;
  overflow:hidden;
 }
 .stat:before{
  content:"";position:absolute;top:0;left:12px;width:42%;height:2px;
- background:linear-gradient(90deg,var(--hy-cyan),var(--hy-blue),transparent);
- box-shadow:0 0 10px var(--hy-cyan);
+ background:linear-gradient(90deg,var(--ui-cyan),var(--ui-blue),transparent);
+ box-shadow:0 0 10px var(--ui-cyan);
 }
 .stat:after{
  content:"";position:absolute;right:0;bottom:0;width:22px;height:22px;
@@ -363,7 +363,7 @@ let loading=false;
 let cloudVersions={};
 let cloudVersionLoaded=false;
 
-/* 市場版本 */
+/* Portal version */
 function readMarketVersion(){
 const el=document.getElementById("marketVersion");
 try{
@@ -373,7 +373,7 @@ el.textContent="市場版本："+(window.AndroidMarket.getAppVersionName()||"未
 }catch(e){el.textContent="市場版本：讀取失敗"}
 }
 
-/* 排除市場更新 APK */
+/* Exclude portal update packages */
 function isMarketUpdateAsset(fileName){
 const name=String(fileName||"").trim().toLowerCase();
 const excluded=["hy.apk","hyupdate.apk","hy_update.apk","hy應用市場.apk","hy應用市場更新.apk"];
@@ -891,7 +891,7 @@ dialog.addEventListener("click",function(event){
 if(event.target===dialog)closeDialog();
 });
 
-/* APK 下載 */
+/* Package download */
 function downloadApp(app){
 if(!app.url||!app.fileName){
 setStatus("APK 下載資料不完整。");
