@@ -24,7 +24,7 @@ class MainActivity : Activity() {
         layout.addView(TextView(this).apply { text = "HY MAC 修改工具"; textSize = 24f }, matchWrap())
         macInput = EditText(this).apply {
             hint = "輸入 MAC，例如 02:11:22:33:44:55"
-            singleLine = true
+            isSingleLine = true
             textSize = 18f
             setText(prefs.getString(KEY_MAC, "02:11:22:33:44:55"))
         }
