@@ -26,6 +26,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.SslErrorHandler
 import android.net.http.SslError
 import androidx.webkit.WebViewAssetLoader
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -235,15 +236,22 @@ class MainActivity : Activity() {
         checkCloudAuthorization()
     }
 
-    // 開啟時只顯示深色背景，不顯示任何載入或授權文字
+    // HY 星空機器人啟動畫面；只替換授權檢查期間的視覺，不更動授權流程。
     private fun showAuthorizationLoading() {
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = android.view.Gravity.CENTER
-            setBackgroundColor(0xFF101820.toInt())
+        val splash = ImageView(this).apply {
+            setImageResource(R.drawable.hy_splash)
+            scaleType = ImageView.ScaleType.FIT_XY
+            contentDescription = "HY市場載入中"
+            setBackgroundColor(0xFF06142D.toInt())
         }
 
-        setContentView(layout)
+        setContentView(
+            splash,
+            android.view.ViewGroup.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
     }
 
     // 背景授權檢查，不顯示進度文字
