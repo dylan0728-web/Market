@@ -236,19 +236,13 @@ class MainActivity : Activity() {
         checkCloudAuthorization()
     }
 
-    // HY 星空啟動畫面：啟動時做一次前空翻式 3D 進場；授權流程完全不變。
+    // HY 固定高畫質啟動畫面：不播放動畫、不顯示載入文字；授權流程完全不變。
     private fun showAuthorizationLoading() {
         val splash = ImageView(this).apply {
             setImageResource(R.drawable.hy_splash)
             scaleType = ImageView.ScaleType.FIT_XY
-            contentDescription = "HY市場載入中"
+            contentDescription = "HY市場"
             setBackgroundColor(0xFF06142D.toInt())
-            cameraDistance = 12000f * resources.displayMetrics.density
-            alpha = 0f
-            scaleX = 0.52f
-            scaleY = 0.52f
-            rotationX = -35f
-            translationY = 180f * resources.displayMetrics.density
         }
 
         setContentView(
@@ -258,36 +252,6 @@ class MainActivity : Activity() {
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
-
-        splash.post {
-            val density = resources.displayMetrics.density
-            val flip = android.animation.AnimatorSet()
-            val turn = android.animation.ValueAnimator.ofFloat(0f, 110f, 250f, 360f).apply {
-                duration = 1250L
-                addUpdateListener { animation ->
-                    splash.rotationX = animation.animatedValue as Float
-                }
-            }
-            val scaleX = android.animation.ValueAnimator.ofFloat(0.52f, 0.92f, 0.84f, 1f).apply {
-                duration = 1250L
-                addUpdateListener { splash.scaleX = it.animatedValue as Float }
-            }
-            val scaleY = android.animation.ValueAnimator.ofFloat(0.52f, 0.92f, 0.84f, 1f).apply {
-                duration = 1250L
-                addUpdateListener { splash.scaleY = it.animatedValue as Float }
-            }
-            val rise = android.animation.ValueAnimator.ofFloat(180f, -42f, -70f, 0f).apply {
-                duration = 1250L
-                addUpdateListener { splash.translationY = (it.animatedValue as Float) * density }
-            }
-            val fade = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
-                duration = 380L
-                addUpdateListener { splash.alpha = it.animatedValue as Float }
-            }
-            flip.playTogether(turn, scaleX, scaleY, rise, fade)
-            flip.interpolator = android.view.animation.DecelerateInterpolator(1.15f)
-            flip.start()
-        }
     }
 
     // 背景授權檢查，不顯示進度文字
