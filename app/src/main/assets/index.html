@@ -1172,11 +1172,15 @@ url:asset.browser_download_url,icon:iconFor(asset.name),packageName:"",installed
 downloadActive:false,downloadPercent:0,downloadState:""
 });
 });
-return applyCloudSort();
-})
-.then(function(){
-if(!appList.length){renderApps();setStatus("");return;}
-renderApps();setStatus("");requestMetadata();
+// 先顯示卡片，不等待雲端排序；排序完成後再調整順序。
+if(!appList.length){renderApps();setStatus("");return true;}
+renderApps();
+setStatus("");
+requestMetadata();
+applyCloudSort().then(function(){
+renderApps();
+});
+return true;
 })
 .catch(function(e){
 appList=[];updateStats();renderEmpty("讀取失敗："+e.message);setStatus("");
