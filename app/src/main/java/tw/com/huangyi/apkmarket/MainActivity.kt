@@ -26,6 +26,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.SslErrorHandler
 import android.net.http.SslError
 import androidx.webkit.WebViewAssetLoader
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -67,6 +68,8 @@ class MainActivity : Activity() {
     private lateinit var webViewAssetLoader: WebViewAssetLoader
 
     private val handler = Handler(Looper.getMainLooper())
+
+    private var splashShownAt = 0L
 
     private var pendingInstallUri: Uri? = null
     private var pendingInstallFile: File? = null
@@ -231,19 +234,38 @@ class MainActivity : Activity() {
         authorizationDeviceMac = ""
         authorizationErrorMessage = "正在檢查授權"
 
+        splashShownAt = android.os.SystemClock.elapsedRealtime()
         showAuthorizationLoading()
         checkCloudAuthorization()
     }
 
-    // 開啟時只顯示深色背景，不顯示任何載入或授權文字
+    // HY 固定高畫質啟動畫面：不播放動畫、不顯示載入文字；授權流程完全不變。
     private fun showAuthorizationLoading() {
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = android.view.Gravity.CENTER
-            setBackgroundColor(0xFF101820.toInt())
+        val splash = ImageView(this).apply {
+            setImageResource(R.drawable.hy_splash)
+            scaleType = ImageView.ScaleType.FIT_XY
+            contentDescription = "HY市場"
+            setBackgroundColor(0xFF06142D.toInt())
         }
 
-        setContentView(layout)
+        setContentView(
+            splash,
+            android.view.ViewGroup.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+    }
+
+    // 啟動畫面至少顯示 6 秒；授權檢查在背景照常執行，不影響授權判斷。
+    private fun showMarketAfterSplash() {
+        val elapsed = android.os.SystemClock.elapsedRealtime() - splashShownAt
+        val remaining = (6000L - elapsed).coerceAtLeast(0L)
+        handler.postDelayed({
+            if (!isFinishing && !isDestroyed && authorized) {
+                showMarket()
+            }
+        }, remaining)
     }
 
     // 背景授權檢查，不顯示進度文字
@@ -338,7 +360,7 @@ class MainActivity : Activity() {
                     specialAccessLevel = result.second
                     specialAuthorized = specialAccessLevel.isNotBlank()
                     authorizationErrorMessage = ""
-                    showMarket()
+                    showMarketAfterSplash()
                 }
 
             } catch (e: Exception) {
