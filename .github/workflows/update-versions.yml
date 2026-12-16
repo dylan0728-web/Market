@@ -3,8 +3,13 @@ name: Update APK Versions
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/update-versions.yml'
+      - '.github/scripts/update_versions.py'
   release:
-    types: [published]
+    types: [published, edited]
   schedule:
     - cron: "*/15 * * * *"
 
