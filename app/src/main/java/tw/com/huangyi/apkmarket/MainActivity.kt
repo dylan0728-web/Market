@@ -69,6 +69,8 @@ class MainActivity : Activity() {
 
     private val handler = Handler(Looper.getMainLooper())
 
+    private var splashShownAt = 0L
+
     private var pendingInstallUri: Uri? = null
     private var pendingInstallFile: File? = null
     private var pendingInstallCheck = false
@@ -232,6 +234,7 @@ class MainActivity : Activity() {
         authorizationDeviceMac = ""
         authorizationErrorMessage = "正在檢查授權"
 
+        splashShownAt = android.os.SystemClock.elapsedRealtime()
         showAuthorizationLoading()
         checkCloudAuthorization()
     }
@@ -252,6 +255,17 @@ class MainActivity : Activity() {
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
+    }
+
+    // 啟動畫面至少顯示 6 秒；授權檢查在背景照常執行，不影響授權判斷。
+    private fun showMarketAfterSplash() {
+        val elapsed = android.os.SystemClock.elapsedRealtime() - splashShownAt
+        val remaining = (6000L - elapsed).coerceAtLeast(0L)
+        handler.postDelayed({
+            if (!isFinishing && !isDestroyed && authorized) {
+                showMarket()
+            }
+        }, remaining)
     }
 
     // 背景授權檢查，不顯示進度文字
@@ -346,7 +360,7 @@ class MainActivity : Activity() {
                     specialAccessLevel = result.second
                     specialAuthorized = specialAccessLevel.isNotBlank()
                     authorizationErrorMessage = ""
-                    showMarket()
+                    showMarketAfterSplash()
                 }
 
             } catch (e: Exception) {
