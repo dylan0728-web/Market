@@ -11,13 +11,13 @@ on:
   release:
     types: [published, edited]
   schedule:
-    - cron: "17 * * * *"
+    - cron: "30 * * * *"
 
 permissions:
   contents: write
 
 concurrency:
-  group: update-apk-versions
+  group: apk-metadata-sync
   cancel-in-progress: false
 
 jobs:
