@@ -1,4 +1,3 @@
-
 import hashlib
 import json
 import os
@@ -20,17 +19,22 @@ def request(url, token=None, accept=None):
         "Cache-Control": "no-cache, no-store",
         "Pragma": "no-cache",
     }
-
     if token:
         headers["Authorization"] = f"Bearer {token}"
-
     if accept:
         headers["Accept"] = accept
 
     req = urllib.request.Request(url, headers=headers)
-
-    with urllib.request.urlopen(req, timeout=120) as response:
-        return response.read()
+    last_error = None
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=120) as response:
+                return response.read()
+        except Exception as error:
+            last_error = error
+            if attempt == 2:
+                raise
+    raise last_error
 
 
 def find_apkanalyzer():
@@ -39,56 +43,42 @@ def find_apkanalyzer():
         return found
 
     sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
-
     if sdk:
-        candidate = (
-            pathlib.Path(sdk)
-            / "cmdline-tools"
-            / "latest"
-            / "bin"
-            / "apkanalyzer"
-        )
+        candidate = pathlib.Path(sdk) / "cmdline-tools" / "latest" / "bin" / "apkanalyzer"
         if candidate.exists():
             return str(candidate)
-
-        for candidate in (pathlib.Path(sdk) / "cmdline-tools").glob(
-            "*/bin/apkanalyzer"
-        ):
+        for candidate in (pathlib.Path(sdk) / "cmdline-tools").glob("*/bin/apkanalyzer"):
             if candidate.exists():
                 return str(candidate)
 
     raise RuntimeError("找不到 Android SDK apkanalyzer")
 
 
+def asset_fingerprint(asset):
+    digest = asset.get("digest")
+    if digest:
+        return digest.lower()
+    return f"size:{asset.get('size', 0)}|updated:{asset.get('updated_at', '')}"
+
+
 def main():
     token = os.environ.get("GITHUB_TOKEN")
-
     if not token:
         raise RuntimeError("缺少 GITHUB_TOKEN")
 
     apkanalyzer = find_apkanalyzer()
-
     print("正在讀取 market-update Release...")
     release_data = json.loads(
-        request(
-            API_URL,
-            token,
-            "application/vnd.github+json"
-        ).decode("utf-8")
+        request(API_URL, token, "application/vnd.github+json").decode("utf-8")
     )
 
     old_data = {}
-
     if VERSION_FILE.exists():
-        old_data = json.loads(
-            VERSION_FILE.read_text(encoding="utf-8")
-        )
+        old_data = json.loads(VERSION_FILE.read_text(encoding="utf-8"))
 
     versions = old_data.get("versions", {})
-
     if not isinstance(versions, dict):
         versions = {}
-
     versions = {
         name: str(version).strip()
         for name, version in versions.items()
@@ -97,101 +87,88 @@ def main():
         and str(version).strip()
     }
 
-    assets = release_data.get("assets", [])
+    asset_digests = old_data.get("asset_digests", {})
+    if not isinstance(asset_digests, dict):
+        asset_digests = {}
 
     apk_assets = [
-        asset for asset in assets
+        asset for asset in release_data.get("assets", [])
         if asset.get("name", "").lower().endswith(".apk")
         and asset.get("name", "").lower() != "hy.apk"
     ]
-
     print(f"找到 {len(apk_assets)} 個 APK 資產")
 
+    failures = []
     for asset in apk_assets:
         name = asset["name"]
         asset_url = asset.get("url")
+        fingerprint = asset_fingerprint(asset)
 
         if not asset_url:
-            print(f"略過：{name}，沒有 API 下載網址")
+            failures.append(f"{name}: 沒有 API 下載網址")
+            continue
+
+        if asset_digests.get(name) == fingerprint and versions.get(name):
+            print(f"略過未變更：{name} = {versions[name]}")
             continue
 
         apk_path = None
-
         try:
-            print(f"\n正在取得最新資產：{name}")
+            print(f"\n正在更新：{name}")
             print(f"Asset ID：{asset.get('id')}")
             print(f"上傳時間：{asset.get('updated_at')}")
-            print(f"檔案大小：{asset.get('size')} bytes")
-
-            data = request(
-                asset_url,
-                token,
-                "application/octet-stream"
-            )
+            data = request(asset_url, token, "application/octet-stream")
 
             if not data.startswith(b"PK"):
-                raise RuntimeError(
-                    "下載內容不是有效的 APK ZIP 檔案"
-                )
+                raise RuntimeError("下載內容不是有效的 APK ZIP 檔案")
 
             actual_sha256 = hashlib.sha256(data).hexdigest()
             expected_digest = asset.get("digest")
-
             if expected_digest:
-                if expected_digest.startswith("sha256:"):
-                    expected_digest = expected_digest.split(":", 1)[1]
+                expected_digest = expected_digest.split(":", 1)[-1].lower()
+                if actual_sha256.lower() != expected_digest:
+                    raise RuntimeError("SHA256 不一致，拒絕更新版本紀錄")
 
-                if actual_sha256.lower() != expected_digest.lower():
-                    raise RuntimeError(
-                        "SHA256 不一致，拒絕更新版本紀錄"
-                    )
-
-            print(f"下載 SHA256：{actual_sha256}")
-
-            with tempfile.NamedTemporaryFile(
-                suffix=".apk",
-                delete=False
-            ) as temp:
+            with tempfile.NamedTemporaryFile(suffix=".apk", delete=False) as temp:
                 temp.write(data)
                 apk_path = temp.name
 
             result = subprocess.run(
-                [
-                    apkanalyzer,
-                    "manifest",
-                    "version-name",
-                    apk_path
-                ],
+                [apkanalyzer, "manifest", "version-name", apk_path],
                 capture_output=True,
                 text=True,
                 timeout=90
             )
-
             version = result.stdout.strip()
-
             if result.returncode != 0 or not version:
-                raise RuntimeError(
-                    result.stderr.strip() or "無法讀取 APK 版本號"
-                )
+                raise RuntimeError(result.stderr.strip() or "無法讀取 APK 版本號")
 
             versions[name] = version
+            asset_digests[name] = fingerprint
             print(f"更新成功：{name} = {version}")
 
         except Exception as error:
-            print(f"處理失敗，保留舊版本：{name}：{error}")
-
+            message = f"{name}: {error}"
+            failures.append(message)
+            print(f"::warning::{message}")
         finally:
             if apk_path and os.path.exists(apk_path):
                 os.unlink(apk_path)
 
-    output = {"versions": versions}
-
+    output = {
+        "versions": versions,
+        "asset_digests": asset_digests
+    }
     VERSION_FILE.write_text(
         json.dumps(output, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8"
     )
 
     print(f"\n完成，versions.json 共 {len(versions)} 筆有效版本")
+    if failures:
+        print(f"::warning::有 {len(failures)} 個 APK 尚未更新，下一輪會自動重試")
+        for failure in failures:
+            print(f"::warning::{failure}")
 
 
 if __name__ == "__main__":
