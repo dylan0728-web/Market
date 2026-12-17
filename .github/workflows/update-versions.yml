@@ -11,7 +11,7 @@ on:
   release:
     types: [published, edited]
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "17 * * * *"
 
 permissions:
   contents: write
