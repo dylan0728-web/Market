@@ -11,10 +11,14 @@ on:
   release:
     types: [published, edited]
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "*/5 * * * *"
 
 permissions:
   contents: write
+
+concurrency:
+  group: update-apk-versions
+  cancel-in-progress: false
 
 jobs:
   update-versions:
@@ -36,14 +40,11 @@ jobs:
         shell: bash
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-
           APKANALYZER="$(find "$SDK_ROOT/cmdline-tools" -type f -name apkanalyzer -print -quit)"
-
           if [ -z "$APKANALYZER" ]; then
             echo "::error::找不到 Android apkanalyzer"
             exit 1
           fi
-
           echo "$(dirname "$APKANALYZER")" >> "$GITHUB_PATH"
           echo "找到 APK Analyzer：$APKANALYZER"
 
