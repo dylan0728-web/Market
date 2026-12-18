@@ -1102,8 +1102,6 @@ app.downloadState="";
 }
 });
 
-renderApps();
-
 if(window.AndroidMarket&&typeof window.AndroidMarket.inspectApks==="function"){
 const files=appList.map(app=>({
 url:app.url,
@@ -1172,15 +1170,14 @@ url:asset.browser_download_url,icon:iconFor(asset.name),packageName:"",installed
 downloadActive:false,downloadPercent:0,downloadState:""
 });
 });
-// 先顯示卡片，不等待雲端排序；排序完成後再調整順序。
+// 權限已先由 Android 原生層確認；等待雲端排序完成後才首次顯示卡片。
+return applyCloudSort().then(function(){
 if(!appList.length){renderApps();setStatus("");return true;}
 renderApps();
 setStatus("");
 requestMetadata();
-applyCloudSort().then(function(){
-renderApps();
-});
 return true;
+});
 })
 .catch(function(e){
 appList=[];updateStats();renderEmpty("讀取失敗："+e.message);setStatus("");
