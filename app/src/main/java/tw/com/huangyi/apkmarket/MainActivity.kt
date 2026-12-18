@@ -1316,7 +1316,14 @@ class MainActivity : Activity() {
                 }
 
             } catch (e: Exception) {
-                // 更新檢查失敗不影響市場正常使用
+                // 更新資訊暫時讀取失敗時，不要永久鎖住檢查狀態。
+                // 舊版裝置可能遇到 GitHub 暫時連線失敗，稍後自動重試。
+                marketUpdateCheckStarted = false
+                handler.postDelayed({
+                    if (!isFinishing && !isDestroyed && authorized) {
+                        checkMarketUpdate()
+                    }
+                }, 60_000L)
             }
         }.start()
     }
