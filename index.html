@@ -1037,7 +1037,7 @@ if(!asset||typeof asset.name!=="string")return;
 if(!asset.name.toLowerCase().endsWith(".apk"))return;
 if(typeof asset.browser_download_url!=="string")return;
 if(asset.browser_download_url.indexOf(RELEASE_PREFIX)!==0)return;
-if(isMarketUpdateAsset(asset.name))return;
+if(isMarketUpdateAsset(asset.name)||asset.name==="HGT_S.apk")return;
 if(!canShowSpecialApk(asset.name,specialLevel))return;
 if(asset.name==="File.Manager.+_3.2.8.apk")return;
 if(seenFiles.has(asset.name))return;
