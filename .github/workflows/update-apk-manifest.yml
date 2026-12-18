@@ -1,10 +1,10 @@
-
 name: Update APK manifest
 
 on:
   release:
     types: [published, edited, deleted]
   workflow_dispatch:
+  # GitHub Actions cron uses UTC; Taiwan (UTC+8) runs every hour on the hour.
   schedule:
     - cron: "0 * * * *"
 
