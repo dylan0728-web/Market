@@ -4,9 +4,9 @@ on:
   release:
     types: [published, edited, deleted]
   workflow_dispatch:
-  # GitHub Actions cron uses UTC; Taiwan (UTC+8) runs every hour on the hour.
+  # GitHub Actions cron uses UTC; Taiwan (UTC+8) runs every 30 minutes on the hour and half hour.
   schedule:
-    - cron: "0 * * * *"
+    - cron: "0,30 * * * *"
 
 permissions:
   contents: write
