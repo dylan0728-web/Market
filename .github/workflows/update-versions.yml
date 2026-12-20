@@ -9,9 +9,9 @@ on:
       - '.github/scripts/update_versions.py'
   release:
     types: [published, edited]
-  # GitHub Actions cron uses UTC; Taiwan (UTC+8) runs every 30 minutes at :15 and :45.
+  # GitHub Actions cron uses UTC; Taiwan (UTC+8) runs every 30 minutes at :22 and :52 Taiwan time.
   schedule:
-    - cron: "15,45 * * * *"
+    - cron: "22,52 * * * *"
 
 permissions:
   contents: write
