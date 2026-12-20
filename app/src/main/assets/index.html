@@ -1,10 +1,10 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HY Market</title>
+<title>HY應用市場</title>
 <style>
 *{box-sizing:border-box}
 :root{
@@ -72,7 +72,7 @@ h1{
  /* Three equal-width stat panels; margins for old WebView compatibility */
  display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:flex-start;align-items:stretch;
  max-width:none;width:100%;margin:0;min-width:0;
- position:relative;left:-8px; /* Shift stats block slightly left on TV */
+ position:relative;left:-8px; /* Shift TV stats block slightly left */
 }
 /* Old Android WebView has no gap; use child margins */
 /* Build refreshed from current official main branch */
@@ -290,35 +290,35 @@ button:hover,button:focus{
 
 <header>
 <div>
-<h1>HY Market</h1>
-<div id="marketVersion">Market version: loading...</div>
+<h1>HY應用市場</h1>
+<div id="marketVersion">市場版本：讀取中...</div>
 </div>
 
-<section class="stats" aria-label="App stats">
+<section class="stats" aria-label="應用程式統計">
 <div class="stat">
 <div class="stat-icon">▦</div>
 <div>
-<div class="stat-label">All apps</div>
+<div class="stat-label">全部應用</div>
 <div class="stat-number" id="totalCount">0</div>
 </div>
 </div>
 <div class="stat">
 <div class="stat-icon">✓</div>
 <div>
-<div class="stat-label">Installed</div>
+<div class="stat-label">已安裝應用</div>
 <div class="stat-number" id="installedCount">0</div>
 </div>
 </div>
 <div class="stat">
 <div class="stat-icon">↻</div>
 <div>
-<div class="stat-label">Updates</div>
+<div class="stat-label">可更新應用</div>
 <div class="stat-number" id="updateCount">0</div>
 </div>
 </div>
 </section>
 
-<div id="macInfo">MAC: loading...</div>
+<div id="macInfo">Mac:讀取中...</div>
 </header>
 
 <div id="status"></div>
@@ -326,12 +326,12 @@ button:hover,button:focus{
 
 <div id="dialog">
 <div class="dialog-box">
-<h2 id="dialogTitle">App</h2>
-<p id="dialogText">Choose an action</p>
+<h2 id="dialogTitle">應用程式</h2>
+<p id="dialogText">請選擇操作</p>
 <div class="dialog-actions">
-<button type="button" id="openBtn">Open</button>
-<button type="button" id="reinstallBtn">Reinstall</button>
-<button type="button" id="uninstallBtn">Uninstall</button>
+<button type="button" id="openBtn">市場開啟</button>
+<button type="button" id="reinstallBtn">重裝</button>
+<button type="button" id="uninstallBtn">卸載</button>
 </div>
 </div>
 </div>
@@ -343,14 +343,14 @@ button:hover,button:focus{
 // Android 5.1 diagnostics: show JS error location on home page
 window.onerror = function(message, source, line, column, error) {
   var box = document.getElementById("apps");
-  var detail = String(message || "Unknown JavaScript error");
-  if (line) detail += " (line " + line + (column ? ", col " + column : "") + ")";
-  if (error && error.stack) detail += "; " + String(error.stack).substring(0, 240);
+  var detail = String(message || "未知 JavaScript 錯誤");
+  if (line) detail += "（行 " + line + (column ? "，欄 " + column : "") + "）";
+  if (error && error.stack) detail += "；" + String(error.stack).substring(0, 240);
   if (box) {
     box.innerHTML = "";
     var item = document.createElement("div");
     item.className = "empty";
-    item.textContent = "Script error: " + detail;
+    item.textContent = "程式執行錯誤：" + detail;
     box.appendChild(item);
   }
   return false;
@@ -432,8 +432,8 @@ if (typeof window.fetch !== "function") {
           json: function() { return Promise.resolve(JSON.parse(xhr.responseText || "")); }
         });
       };
-      xhr.onerror = function() { reject(new Error("Network failed")); };
-      xhr.ontimeout = function() { reject(new Error("Network timeout")); };
+      xhr.onerror = function() { reject(new Error("網路連線失敗")); };
+      xhr.ontimeout = function() { reject(new Error("網路連線逾時")); };
       try { xhr.send(options.body || null); }
       catch (e) { reject(e); }
     });
@@ -468,9 +468,9 @@ function readMarketVersion(){
 const el=document.getElementById("marketVersion");
 try{
 if(window.AndroidMarket&&typeof window.AndroidMarket.getAppVersionName==="function"){
-el.textContent="Market version: "+(window.AndroidMarket.getAppVersionName()||"unknown");
-}else{el.textContent="Market version: unavailable"}
-}catch(e){el.textContent="Market version: load failed"}
+el.textContent="市場版本："+(window.AndroidMarket.getAppVersionName()||"未知");
+}else{el.textContent="市場版本：無法讀取"}
+}catch(e){el.textContent="市場版本：讀取失敗"}
 }
 
 /* Exclude market update APK */
@@ -505,9 +505,9 @@ const el=document.getElementById("macInfo");
 try{
 if(window.AndroidMarket&&typeof window.AndroidMarket.getDeviceMac==="function"){
 const mac=window.AndroidMarket.getDeviceMac();
-el.textContent=mac?"Mac:"+mac:"Mac:unavailable";
-}else{el.textContent="MAC: open in TV box app"}
-}catch(e){el.textContent="Mac:load failed"}
+el.textContent=mac?"Mac:"+mac:"Mac:無法讀取";
+}else{el.textContent="Mac:請使用電視盒 App 開啟"}
+}catch(e){el.textContent="Mac:讀取失敗"}
 }
 
 function setStatus(message){statusElement.textContent=message}
@@ -627,7 +627,7 @@ function applyCloudSort(){
 return fetch(SORT_URL,{method:"GET",cache:"no-store"})
 .then(function(response){if(!response.ok)throw new Error("HTTP "+response.status);return response.json();})
 .then(function(data){
-if(!data||!Array.isArray(data.files))throw new Error("Invalid sort data");
+if(!data||!Array.isArray(data.files))throw new Error("排序資料格式不正確");
 const rank=new Map();
 data.files.forEach(function(fileName,index){
 if(typeof fileName==="string"&&!rank.has(fileName))rank.set(fileName,index);
@@ -641,7 +641,7 @@ return a.index-b.index;
 }).map(function(item){return item.app;});
 return true;
 })
-.catch(function(e){console.warn("Cloud sort failed, keep original order: ",e);return false;});
+.catch(function(e){console.warn("雲端排序讀取失敗，保留清單原始順序：",e);return false;});
 }
 
 /* Load cloud version data */
@@ -649,7 +649,7 @@ function loadCloudVersions(){
 return fetch(CLOUD_VERSION_URL+"?t="+Date.now(),{method:"GET",cache:"no-store"})
 .then(function(response){if(!response.ok)throw new Error("HTTP "+response.status);return response.json();})
 .then(function(data){
-if(!data||!data.versions||typeof data.versions!=="object"||Array.isArray(data.versions))throw new Error("Invalid version data");
+if(!data||!data.versions||typeof data.versions!=="object"||Array.isArray(data.versions))throw new Error("版本資料格式不正確");
 const clean={};
 Object.keys(data.versions).forEach(function(fileName){
 const value=data.versions[fileName];
@@ -660,7 +660,7 @@ cloudVersions=clean;cloudVersionLoaded=true;
 if(appList.length)renderApps();
 return true;
 })
-.catch(function(e){console.warn("Cloud version list failed: ",e);cloudVersionLoaded=false;return false;});
+.catch(function(e){console.warn("雲端版本清單讀取失敗：",e);cloudVersionLoaded=false;return false;});
 }
 
 /* Version compare */
@@ -692,12 +692,12 @@ const cloud=String(cloudVersions[app.fileName]||"").trim();
 const installed=app.installed===true?String(app.versionName||"").trim():"";
 
 if(app.installed===true){
-const version=installed||cloud||"n/a";
+const version=installed||cloud||"未提供";
 const update=!!(installed&&cloud&&compareVersions(installed,cloud)<0);
 return {version:version,update:update};
 }
 
-return {version:cloud||"n/a",update:false};
+return {version:cloud||"未提供",update:false};
 }
 
 /* Page scroll: use actual card position to avoid row-height drift */
@@ -746,7 +746,7 @@ let target=currentScroll;
 
 if(direction==="up"){
 /* Scroll up only by how far the target card is above the viewport,
-   do not jump to top just because index is 0. */
+   do not jump to page top just because selected index is 0. */
 if(rect.top<topLimit)target=currentScroll-(topLimit-rect.top);
 }else if(direction==="down"){
 if(rect.bottom>bottomLimit)target=currentScroll+(rect.bottom-bottomLimit);
@@ -769,7 +769,7 @@ if(!show){bar.style.width="0%";percent.textContent="";return}
 bar.style.width=(app.downloadPercent||0)+"%";
 percent.textContent=(app.downloadPercent||0)+"%";
 const label=area.querySelector(".download-progress-label span:first-child");
-if(label)label.textContent="Downloading";
+if(label)label.textContent="下載中";
 }
 
 /* Render apps */
@@ -777,7 +777,7 @@ function renderApps(){
 updateStats();
 appsElement.innerHTML="";
 if(!appList.length){
-renderEmpty("No APK found. Check GitHub Releases uploads.");
+renderEmpty("目前沒有找到 APK，請確認 GitHub Releases 是否已上傳檔案。");
 return;
 }
 
@@ -794,7 +794,7 @@ icon.className="app-icon";
 
 if(app.icon){
 const img=document.createElement("img");
-img.alt="App icon";
+img.alt="應用程式圖示";
 const iconCandidates=[app.icon].concat(iconAlternatesFor(app.fileName));
 let iconTry=0;
 img.onerror=function(){
@@ -820,23 +820,23 @@ const detail=document.createElement("div");
 detail.className="app-detail";
 
 const versionInfo=getVersionDisplay(app);
-detail.appendChild(document.createTextNode("Version: "+versionInfo.version));
+detail.appendChild(document.createTextNode("版本："+versionInfo.version));
 
 if(versionInfo.update){
 const updateLabel=document.createElement("span");
 updateLabel.className="update-available";
-updateLabel.textContent="Update available";
-detail.appendChild(document.createTextNode(" | "));
+updateLabel.textContent="有新版本";
+detail.appendChild(document.createTextNode("｜"));
 detail.appendChild(updateLabel);
 }
 
 const label=document.createElement("div");
 if(app.installed===true&&app.packageName){
 label.className="installed";
-label.textContent="Installed";
+label.textContent="已安裝";
 }else{
 label.className="not-installed";
-label.textContent="Not installed";
+label.textContent="尚未安裝";
 }
 
 const progress=document.createElement("div");
@@ -846,7 +846,7 @@ const progressLabel=document.createElement("div");
 progressLabel.className="download-progress-label";
 
 const progressText=document.createElement("span");
-progressText.textContent="Downloading";
+progressText.textContent="下載中";
 
 const percent=document.createElement("span");
 percent.className="download-percent";
@@ -908,13 +908,13 @@ else if(direction==="up"&&selectedIndex===0)scrollPageToTop();
 /* Installed app native menu */
 function handleAppClick(app){
 if(app.downloadActive){
-setStatus("This APK is downloading. Please wait.");
+setStatus("此 APK 正在下載，請稍候。");
 return;
 }
 const installed=app.installed===true&&!!app.packageName;
 if(!installed){
 if(!app.url||!app.fileName){
-setStatus("Incomplete APK download data.");
+setStatus("APK 下載資料不完整。");
 return;
 }
 if(window.AndroidMarket&&typeof window.AndroidMarket.startDownload==="function"){
@@ -926,10 +926,10 @@ renderApps();
 window.AndroidMarket.startDownload(app.url,app.fileName);
 }catch(e){
 app.downloadActive=false;
-setStatus("Download start failed: "+e.message);
+setStatus("下載功能啟動失敗："+e.message);
 }
 }else{
-setStatus("Cannot reach Android downloader. Open in HY Market.");
+setStatus("無法連接 Android 下載功能，請確認已使用 HY 市場開啟。");
 }
 return;
 }
@@ -944,10 +944,10 @@ true,
 getVersionDisplay(app).update
 );
 }catch(e){
-setStatus("Failed to open menu: "+e.message);
+setStatus("開啟操作選單失敗："+e.message);
 }
 }else{
-setStatus("Cannot call native menu. Open in HY Market.");
+setStatus("無法呼叫原生操作選單，請確認已使用 HY 市場開啟。");
 }
 }
 
@@ -966,8 +966,8 @@ const packageName=currentApp.packageName;
 closeDialog();
 try{
 if(window.AndroidMarket&&typeof window.AndroidMarket.launchApp==="function")window.AndroidMarket.launchApp(packageName);
-else setStatus("Cannot call Android open.");
-}catch(e){setStatus("Failed to open app: "+e.message)}
+else setStatus("無法呼叫 Android 開啟功能。");
+}catch(e){setStatus("開啟應用程式失敗："+e.message)}
 });
 
 reinstallButton.addEventListener("click",function(){
@@ -977,14 +977,14 @@ const fileName=currentApp.fileName;
 const name=currentApp.appName||currentApp.name;
 const url=currentApp.url;
 closeDialog();
-if(!confirm("Reinstall \""+name+"\"?\nThe system will uninstall the old version first, then install the new one."))return;
+if(!confirm("確定要重裝「"+name+"」嗎？\n系統會先要求卸載舊版，卸載完成後自動開啟新版安裝。"))return;
 try{
 if(window.AndroidMarket&&typeof window.AndroidMarket.reinstallApp==="function"){
 window.AndroidMarket.reinstallApp(packageName,fileName,url);
 }else{
-setStatus("Cannot call Android reinstall.");
+setStatus("無法呼叫 Android 重裝功能。");
 }
-}catch(e){setStatus("Reinstall failed: "+e.message)}
+}catch(e){setStatus("重裝功能呼叫失敗："+e.message)}
 });
 
 uninstallButton.addEventListener("click",function(){
@@ -992,11 +992,11 @@ if(!currentApp)return;
 const packageName=currentApp.packageName;
 const name=currentApp.appName||currentApp.name;
 closeDialog();
-if(confirm("Uninstall \""+name+"\"?")){
+if(confirm("確定要卸載「"+name+"」嗎？")){
 try{
 if(window.AndroidMarket&&typeof window.AndroidMarket.uninstallApp==="function")window.AndroidMarket.uninstallApp(packageName);
-else setStatus("Cannot call Android uninstall.");
-}catch(e){setStatus("Uninstall failed: "+e.message)}
+else setStatus("無法呼叫 Android 卸載功能。");
+}catch(e){setStatus("卸載功能呼叫失敗："+e.message)}
 }
 });
 
@@ -1007,27 +1007,27 @@ if(event.target===dialog)closeDialog();
 /* APK download */
 function downloadApp(app){
 if(!app.url||!app.fileName){
-setStatus("Incomplete APK download data.");
+setStatus("APK 下載資料不完整。");
 return;
 }
 if(app.downloadActive)return;
 if(!window.AndroidMarket||typeof window.AndroidMarket.startDownload!=="function"){
-setStatus("Cannot reach Android downloader. Open in the TV box market app.");
+setStatus("無法連接 Android 下載功能，請確認已使用電視盒市場 App 開啟。");
 return;
 }
 app.downloadActive=true;
 app.downloadPercent=0;
 app.downloadState="downloading";
 updateProgressCard(app);
-setStatus("Starting download: "+app.appName);
+setStatus("正在啟動下載："+app.appName);
 try{
 window.AndroidMarket.startDownload(app.url,app.fileName);
-setStatus("Download sent: "+app.appName);
+setStatus("已送出下載指令："+app.appName);
 }catch(e){
 app.downloadActive=false;
 app.downloadState="failed";
 updateProgressCard(app);
-setStatus("Download start failed: "+e.message);
+setStatus("下載啟動失敗："+e.message);
 }
 }
 
@@ -1041,7 +1041,7 @@ app.downloadPercent=0;
 app.downloadState="complete";
 app.downloadActive=false;
 updateProgressCard(app);
-setStatus("Download complete: "+app.appName);
+setStatus("下載完成："+app.appName);
 return;
 }
 
@@ -1050,7 +1050,7 @@ app.downloadPercent=0;
 app.downloadState="failed";
 app.downloadActive=false;
 updateProgressCard(app);
-setStatus("Download failed: "+app.appName);
+setStatus("下載失敗："+app.appName);
 return;
 }
 
@@ -1058,7 +1058,7 @@ app.downloadPercent=Math.max(0,Math.min(100,Number(percent)||0));
 app.downloadState="downloading";
 app.downloadActive=true;
 updateProgressCard(app);
-setStatus("Downloading "+app.appName+": "+app.downloadPercent+"%");
+setStatus("正在下載 "+app.appName+"："+app.downloadPercent+"%");
 };
 
 /* Android install info callback */
@@ -1128,7 +1128,7 @@ var sources=[
 var lastError=null;
 function trySource(index){
 if(index>=sources.length){
-throw lastError||new Error("All list sources unreachable");
+throw lastError||new Error("所有清單來源都無法連線");
 }
 var source=sources[index];
 return fetch(source.url,{method:"GET",headers:source.headers||{"Accept":"application/json"},cache:"no-store",timeout:15000})
@@ -1137,7 +1137,7 @@ if(!response.ok)throw new Error(source.name+" HTTP "+response.status);
 return response.json();
 })
 .catch(function(error){
-lastError=new Error(source.name+" load failed: "+(error&&error.message?error.message:String(error)));
+lastError=new Error(source.name+" 讀取失敗："+(error&&error.message?error.message:String(error)));
 if(index+1<sources.length)return trySource(index+1);
 throw lastError;
 });
@@ -1153,7 +1153,7 @@ fetchAppsManifest()
 
 .then(function(manifest){
 const assets=manifest&&Array.isArray(manifest.apps)?manifest.apps:null;
-if(!assets)throw new Error("Invalid apps.json. Run GitHub Actions to update the list.");
+if(!assets)throw new Error("apps.json 格式不正確，請先執行 GitHub Actions 更新清單。");
 const seenFiles=new Set(),specialLevel=getSpecialAccessLevel();
 assets.forEach(function(asset){
 if(!asset||typeof asset.name!=="string")return;
@@ -1165,7 +1165,7 @@ if(asset.name==="File.Manager.+_3.2.8.apk"||seenFiles.has(asset.name))return;
 seenFiles.add(asset.name);
 appList.push({
 name:asset.name.replace(/\.apk$/i,""),appName:displayName(asset.name),fileName:asset.name,
-size:asset.size||0,version:asset.version||asset.release_tag||"no version",versionName:"",
+size:asset.size||0,version:asset.version||asset.release_tag||"未標示版本",versionName:"",
 url:asset.browser_download_url,icon:iconFor(asset.name),packageName:"",installed:false,
 downloadActive:false,downloadPercent:0,downloadState:""
 });
@@ -1180,7 +1180,7 @@ return true;
 });
 })
 .catch(function(e){
-appList=[];updateStats();renderEmpty("Load failed: "+e.message);setStatus("");
+appList=[];updateStats();renderEmpty("讀取失敗："+e.message);setStatus("");
 })
 .then(function(){loading=false;});
 }
