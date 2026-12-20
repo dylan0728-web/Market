@@ -18,8 +18,8 @@ android {
         applicationId 'tw.com.huangyi.apkmarket'
         minSdk 22
         targetSdk 28
-        versionCode 25
-        versionName '1.87'
+        versionCode 26
+        versionName '1.88'
         buildConfigField 'boolean', 'HY_TEST_BUILD', hyTestBuild ? 'true' : 'false'
         externalNativeBuild {
             cmake {
