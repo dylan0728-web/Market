@@ -1,13 +1,12 @@
 {
-  "version": 2,
-  "updatedAt": "2026-12-18T23:45:00+08:00",
+  "version": 1,
+  "updatedAt": "2026-12-20T09:20:45.958Z",
   "files": [
     "H_S.apk",
     "HG_S.apk",
     "HGT_S.apk",
     "D_SSS.apk",
     "K_SSS.apk",
-    "KB_SSS.apk",
     "I_SSS.apk",
     "G_SSS.apk",
     "W_SSS.apk",
@@ -23,12 +22,11 @@
     "SideloadLauncher_2.0.1.apk",
     "Speedtest_4.1.9.apk",
     "ES.apk",
-    "APKPure_3.17.58.apk",
-    "Emotn.Store_1.0.40_S.apk",
     "AirScreen_2.3.1.apk",
     "Trust.DNS_1.3.3.apk",
-    "_1.0-20241014.apk",
+    "APKPure_3.17.58.apk",
     "_1.0.0.apk",
+    "_1.0-20241014.apk",
     "_2.9.6.apk"
   ]
 }
