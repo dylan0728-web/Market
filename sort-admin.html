@@ -1,6 +1,6 @@
 
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -32,16 +32,16 @@ footer{margin-top:20px;color:#aebed2;font-size:13px;line-height:1.7}
 </head>
 <body>
 <main>
-<h1>HY 市場排序管理</h1>
-<div class="note">拖曳 APP 卡片，或使用右側上下箭頭調整順序。完成後按「下載排序檔」，再將 sort.json 上傳到 GitHub 專案 main 分支根目錄。所有電視盒就會讀取同一份排序。</div>
+<h1>HY Market Sort Manager</h1>
+<div class="note">Drag app cards or use the arrows to reorder. Then download sort.json and upload it to the repo main branch root. All TV boxes will use the same order.</div>
 <div class="toolbar">
-<button id="reload">重新讀取 APP</button>
-<button id="download" disabled>下載排序檔 sort.json</button>
+<button id="reload">Reload apps</button>
+<button id="download" disabled>Download sort.json</button>
 </div>
-<div id="status">正在讀取正式 APK 清單……</div>
+<div id="status">Loading APK list...</div>
 <ol id="list"></ol>
 <footer>
-注意：本頁只讀取 market-update 正式 APK 清單，不會讀取舊版備份 Release。本頁只負責產生排序檔，不會直接修改 GitHub。
+Note: this page only reads the market-update APK list and only generates sort.json. It does not modify GitHub.
 </footer>
 </main>
 <script>
@@ -76,7 +76,7 @@ return nameMap[file]||file.replace(/\.apk$/i,"").replace(/[_-]\d[\w.-]*$/,"");
 
 function isUpdate(name){
 const n=String(name||"").toLowerCase();
-return ["hy.apk","hyupdate.apk","hy_update.apk","hy應用市場.apk","hy應用市場更新.apk"].includes(n)||/^hyupdate[-_].*\.apk$/i.test(n)||/^hy應用市場[-_].*\.apk$/i.test(n);
+return ["hy.apk","hyupdate.apk","hy_update.apk","hy\u61c9\u7528\u5e02\u5834.apk","hy\u61c9\u7528\u5e02\u5834\u66f4\u65b0.apk"].includes(n)||/^hyupdate[-_].*\.apk$/i.test(n)||/^hy\u61c9\u7528\u5e02\u5834[-_].*\.apk$/i.test(n);
 }
 
 function move(from,to){
@@ -97,7 +97,7 @@ li.dataset.index=String(index);
 const handle=document.createElement("span");
 handle.className="handle";
 handle.textContent="☷";
-handle.title="拖曳調整";
+handle.title="Drag to reorder";
 
 const num=document.createElement("span");
 num.className="num";
@@ -119,7 +119,7 @@ const up=document.createElement("button");
 up.className="secondary";
 up.type="button";
 up.textContent="↑";
-up.title="往上";
+up.title="Move up";
 up.disabled=index===0;
 up.onclick=()=>move(index,index-1);
 
@@ -127,7 +127,7 @@ const down=document.createElement("button");
 down.className="secondary";
 down.type="button";
 down.textContent="↓";
-down.title="往下";
+down.title="Move down";
 down.disabled=index===files.length-1;
 down.onclick=()=>move(index,index+1);
 
@@ -167,7 +167,7 @@ downloadButton.disabled=files.length===0;
 
 async function load(){
 downloadButton.disabled=true;
-status.textContent="正在讀取 market-update 正式 APK……";
+status.textContent="Loading market-update APKs...";
 list.innerHTML="";
 
 try{
@@ -175,7 +175,7 @@ const r=await fetch(APP_URL+"?t="+Date.now(),{cache:"no-store"});
 if(!r.ok)throw new Error("apps.json HTTP "+r.status);
 
 const manifest=await r.json();
-if(!manifest||!Array.isArray(manifest.apps))throw new Error("apps.json 格式錯誤");
+if(!manifest||!Array.isArray(manifest.apps))throw new Error("Invalid apps.json");
 
 const all=[];
 const seen=new Set();
@@ -189,7 +189,7 @@ seen.add(app.name);
 all.push(app.name);
 });
 
-if(!all.length)throw new Error("market-update 沒有找到 APK");
+if(!all.length)throw new Error("No APK in market-update");
 
 let order=[];
 
@@ -215,9 +215,9 @@ if(!files.includes(x))files.push(x);
 });
 
 render();
-status.textContent="已載入 "+files.length+" 個正式 APP（僅 market-update）。";
+status.textContent="Loaded "+files.length+" apps (market-update only).";
 }catch(e){
-status.textContent="讀取失敗："+e.message+"。請確認 apps.json 是否正常，再按重新讀取 APP。";
+status.textContent="Load failed: "+e.message+". Check apps.json, then reload.";
 }
 }
 
@@ -232,7 +232,7 @@ document.body.appendChild(a);
 a.click();
 a.remove();
 URL.revokeObjectURL(url);
-status.textContent="已產生 sort.json。請將它上傳到 GitHub Market 專案 main 分支根目錄，取代舊的 sort.json。";
+status.textContent="sort.json generated. Upload it to the Market repo main branch root, replacing the old file.";
 });
 
 document.getElementById("reload").addEventListener("click",load);
