@@ -1,6 +1,6 @@
 {
   "versions": {
-    "H_S.apk": "1.4.2.5",
+    "H_S.apk": "1.4.2.7",
     "W_SSS.apk": "1.2.3",
     "I_SSS.apk": "2.4.5",
     "D_SSS.apk": "7.5",
@@ -40,7 +40,7 @@
     "FileManager+_3.2.8.apk": "sha256:2a8034bc195be52676f16323dbfc5f7c5d87beeecbcb6e5b83509ab1b9f7665f",
     "G_SSS.apk": "sha256:9e8f6cc638f09b5a3983e86c90425c60ff4f779684f6856904185d804e941979",
     "HG_S.apk": "sha256:0068532020b5d8558cb1f1ed1e4baa630a0fe6284903b45a3133ec74582af28f",
-    "H_S.apk": "sha256:64871464324acbbbcf9b28212721b7a30b0187a4c76b260ef20abc0a11f91298",
+    "H_S.apk": "sha256:c4a5f83ca20cdadcb778fbe01ad473fe300c7767a1927a9dee3c326f0021b070",
     "IQQIKeyboard_2.2.7942.0.apk": "sha256:57dc6678cedc0fd92ae06e83578840b14663baf825d49f728b72009c1f84c095",
     "I_SSS.apk": "sha256:97b02aa5ec5ff299124565acf4eaaf44b5cab0e87b823cc9aa70560c67dec6ec",
     "K_SSS.apk": "sha256:3cb61a5206ce02dbf6bd49d1ff8e129d0e7197ef29101cba3058f65c652e1bf8",
