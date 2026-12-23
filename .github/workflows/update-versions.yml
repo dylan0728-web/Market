@@ -42,11 +42,11 @@ jobs:
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           APKANALYZER="$(find "$SDK_ROOT/cmdline-tools" -type f -name apkanalyzer -print -quit)"
           if [ -z "$APKANALYZER" ]; then
-            echo "::error::找不到 Android apkanalyzer"
+            echo "::error::Could not find Android apkanalyzer"
             exit 1
           fi
           echo "$(dirname "$APKANALYZER")" >> "$GITHUB_PATH"
-          echo "找到 APK Analyzer：$APKANALYZER"
+          echo "Found APK Analyzer: $APKANALYZER"
 
       - name: Read APK versions
         env:
@@ -56,7 +56,7 @@ jobs:
       - name: Commit and push versions.json
         run: |
           if git diff --quiet -- versions.json; then
-            echo "versions.json 沒有變更"
+            echo "versions.json has not changed"
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

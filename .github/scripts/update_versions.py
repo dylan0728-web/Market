@@ -51,7 +51,7 @@ def find_apkanalyzer():
             if candidate.exists():
                 return str(candidate)
 
-    raise RuntimeError("找不到 Android SDK apkanalyzer")
+    raise RuntimeError("Could not find Android SDK apkanalyzer")
 
 
 def asset_fingerprint(asset):
@@ -64,10 +64,10 @@ def asset_fingerprint(asset):
 def main():
     token = os.environ.get("GITHUB_TOKEN")
     if not token:
-        raise RuntimeError("缺少 GITHUB_TOKEN")
+        raise RuntimeError("Missing GITHUB_TOKEN")
 
     apkanalyzer = find_apkanalyzer()
-    print("正在讀取 market-update Release...")
+    print("Reading market-update release...")
     release_data = json.loads(
         request(API_URL, token, "application/vnd.github+json").decode("utf-8")
     )
@@ -96,7 +96,7 @@ def main():
         if asset.get("name", "").lower().endswith(".apk")
         and asset.get("name", "").lower() != "hy.apk"
     ]
-    print(f"找到 {len(apk_assets)} 個 APK 資產")
+    print(f"Found {len(apk_assets)} APKs assets")
 
     failures = []
     for asset in apk_assets:
@@ -105,29 +105,29 @@ def main():
         fingerprint = asset_fingerprint(asset)
 
         if not asset_url:
-            failures.append(f"{name}: 沒有 API 下載網址")
+            failures.append(f"{name}: No API download URL")
             continue
 
         if asset_digests.get(name) == fingerprint and versions.get(name):
-            print(f"略過未變更：{name} = {versions[name]}")
+            print(f"Skipping unchanged: {name} = {versions[name]}")
             continue
 
         apk_path = None
         try:
-            print(f"\n正在更新：{name}")
-            print(f"Asset ID：{asset.get('id')}")
-            print(f"上傳時間：{asset.get('updated_at')}")
+            print(f"\nUpdating: {name}")
+            print(f"Asset ID: {asset.get('id')}")
+            print(f"Uploaded at: {asset.get('updated_at')}")
             data = request(asset_url, token, "application/octet-stream")
 
             if not data.startswith(b"PK"):
-                raise RuntimeError("下載內容不是有效的 APK ZIP 檔案")
+                raise RuntimeError("Downloaded content is not a valid APK ZIP file")
 
             actual_sha256 = hashlib.sha256(data).hexdigest()
             expected_digest = asset.get("digest")
             if expected_digest:
                 expected_digest = expected_digest.split(":", 1)[-1].lower()
                 if actual_sha256.lower() != expected_digest:
-                    raise RuntimeError("SHA256 不一致，拒絕更新版本紀錄")
+                    raise RuntimeError("SHA256 mismatch; refusing to update the version record")
 
             with tempfile.NamedTemporaryFile(suffix=".apk", delete=False) as temp:
                 temp.write(data)
@@ -141,11 +141,11 @@ def main():
             )
             version = result.stdout.strip()
             if result.returncode != 0 or not version:
-                raise RuntimeError(result.stderr.strip() or "無法讀取 APK 版本號")
+                raise RuntimeError(result.stderr.strip() or "Could not read APK version")
 
             versions[name] = version
             asset_digests[name] = fingerprint
-            print(f"更新成功：{name} = {version}")
+            print(f"Updated successfully: {name} = {version}")
 
         except Exception as error:
             message = f"{name}: {error}"
@@ -164,9 +164,9 @@ def main():
         encoding="utf-8"
     )
 
-    print(f"\n完成，versions.json 共 {len(versions)} 筆有效版本")
+    print(f"\nDone. versions.json contains  {len(versions)}  valid versions")
     if failures:
-        print(f"::warning::有 {len(failures)} 個 APK 尚未更新，下一輪會自動重試")
+        print(f"::warning::{len(failures)} APKs have not been updated yet and will be retried automatically in the next run")
         for failure in failures:
             print(f"::warning::{failure}")
 

@@ -46,7 +46,7 @@ jobs:
                         name: .name,
                         size: (.size // 0),
                         browser_download_url: .browser_download_url,
-                        version: ($release.tag_name // $release.name // "未標示版本"),
+                        version: ($release.tag_name // $release.name // "Version not specified"),
                         release_tag: ($release.tag_name // ""),
                         release_name: ($release.name // "")
                       }
