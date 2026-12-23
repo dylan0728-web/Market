@@ -1058,7 +1058,7 @@ downloadState:""
 });
 });
 
-await Promise.all([applyCloudSort(),cloudVersionsPromise||loadCloudVersions()]);
+if(!cloudVersionsPromise)cloudVersionsPromise=loadCloudVersions();await applyCloudSort();/* apps+sort 到齊且權限(SSS/S)過濾完成即一次顯示;versions.json 背景回來原地更新版本/已安裝標籤,不重建卡片、不讓權限卡二次出現閃跳 */
 
 if(!appList.length){renderApps();firstRenderDone=true;setStatus("");
 return;
