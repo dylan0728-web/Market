@@ -539,6 +539,7 @@ const ICON_MAP={
 "H_S.apk":"H_S.png",
 "G_SSS.apk":"jumi.png",
 "HG_S.apk":"HG_S.png",
+"HGT_S.apk":"HGT_S.svg",
 "K_SSS.apk":"K_SSS.png",
 "W_SSS.apk":"W_SSS.png",
 "I_SSS.apk":"I_SSS.png",
@@ -572,6 +573,7 @@ const NAME_MAP={
 "H_S.apk":"紅果TV",
 "G_SSS.apk":"劇迷TV",
 "HG_S.apk":"紅果TV",
+"HGT_S.apk":"紅果短劇",
 "K_SSS.apk":"酷播(原愛壹帆)",
 "W_SSS.apk":"网飞猫",
 "I_SSS.apk":"愛壹帆",
@@ -609,13 +611,13 @@ function iconFor(fileName){
 const imageName=ICON_MAP[fileName];
 if(!imageName)return "";
 const encoded=encodeURIComponent(imageName);
-const hasExtension=/\.(png|webp|jpe?g)$/i.test(imageName);
+const hasExtension=/\.(png|webp|jpe?g|svg)$/i.test(imageName);
 return ICON_BASE+encoded+(hasExtension?"":".png")+"?v="+ICON_VERSION;
 }
 
 function iconAlternatesFor(fileName){
 const imageName=ICON_MAP[fileName];
-if(!imageName||/\.(png|webp|jpe?g)$/i.test(imageName))return [];
+if(!imageName||/\.(png|webp|jpe?g|svg)$/i.test(imageName))return [];
 const encoded=encodeURIComponent(imageName);
 return ["webp","jpg","jpeg"].map(function(extension){
 return ICON_BASE+encoded+"."+extension+"?v="+ICON_VERSION;
