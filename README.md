@@ -1,7 +1,8 @@
-# 學習創作專案
+# Learning and Creative Project
 
-## 專案說明
+## Project Overview
 
-個人學習與創作紀錄。
+A personal record of learning and creative work.
 
-持續整理、測試與改進，作為學習交流與經驗累積。
+Continuously organizing, testing, and improving as a way to share learning and build experience.
+
