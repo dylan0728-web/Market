@@ -227,6 +227,7 @@ class MainActivity : Activity() {
 
         handleUninstallResult(intent)
         handleInstallResult(intent)
+        cleanupPendingInstalledApk(false)
 
         authorized = false
         specialAuthorized = false
@@ -2576,6 +2577,7 @@ class MainActivity : Activity() {
         setIntent(intent)
         handleUninstallResult(intent)
         handleInstallResult(intent)
+        cleanupPendingInstalledApk(false)
     }
 
     // =====================================================
@@ -3187,6 +3189,7 @@ class MainActivity : Activity() {
         }
 
         try {
+            rememberPendingInstallForCleanup(uri, apkFile)
             pendingInstallCheck = true
 
             if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.M) {
@@ -3212,6 +3215,7 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
             pendingInstallCheck = false
             installInProgress = false
+            clearPendingInstallCleanup()
             Toast.makeText(
                 this,
                 "無法開啟系統安裝程式。請確認裝置有系統 APK 安裝器。原因：${e.message ?: "未知錯誤"}",
@@ -3257,12 +3261,71 @@ class MainActivity : Activity() {
             // 系統安裝器返回（完成或取消）後，才啟動下一個 APK。
             pendingInstallCheck = false
             installInProgress = false
+            cleanupPendingInstalledApk(true)
             if (::webView.isInitialized) refreshInstalledState()
             launchNextQueuedInstall()
         }
     }
 
     // =====================================================
+    // 安裝成功回市場後刪除下載 APK；取消安裝則保留檔案。
+    private fun pendingApkDownloadDirectory(): File {
+        return getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
+    }
+
+    private fun rememberPendingInstallForCleanup(uri: Uri, apkFile: File?) {
+        try {
+            val file = apkFile ?: uri.lastPathSegment?.let { File(pendingApkDownloadDirectory(), File(it).name) } ?: return
+            if (!file.exists() || !file.name.endsWith(".apk", true)) return
+            val archiveInfo = packageManager.getPackageArchiveInfo(file.absolutePath, 0) ?: return
+            val packageName = archiveInfo.packageName ?: return
+            val archiveVersion = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) archiveInfo.longVersionCode else archiveInfo.versionCode.toLong()
+            val beforeInfo = try { packageManager.getPackageInfo(packageName, 0) } catch (e: Exception) { null }
+            getSharedPreferences("hy_market", MODE_PRIVATE).edit()
+                .putString("pending_delete_apk_path", file.absolutePath)
+                .putString("pending_delete_package", packageName)
+                .putLong("pending_delete_version", archiveVersion)
+                .putLong("pending_delete_before_update", beforeInfo?.lastUpdateTime ?: 0L)
+                .putBoolean("pending_delete_was_installed", beforeInfo != null)
+                .apply()
+        } catch (e: Exception) {
+        }
+    }
+
+    private fun clearPendingInstallCleanup() {
+        getSharedPreferences("hy_market", MODE_PRIVATE).edit()
+            .remove("pending_delete_apk_path")
+            .remove("pending_delete_package")
+            .remove("pending_delete_version")
+            .remove("pending_delete_before_update")
+            .remove("pending_delete_was_installed")
+            .apply()
+    }
+
+    private fun cleanupPendingInstalledApk(clearIfNotInstalled: Boolean) {
+        try {
+            val prefs = getSharedPreferences("hy_market", MODE_PRIVATE)
+            val path = prefs.getString("pending_delete_apk_path", null) ?: return
+            val packageName = prefs.getString("pending_delete_package", null) ?: return
+            val pendingVersion = prefs.getLong("pending_delete_version", -1L)
+            val beforeUpdate = prefs.getLong("pending_delete_before_update", 0L)
+            val wasInstalled = prefs.getBoolean("pending_delete_was_installed", false)
+            val installedInfo = try { packageManager.getPackageInfo(packageName, 0) } catch (e: Exception) { null }
+            val installedVersion = if (installedInfo == null) -1L else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) installedInfo.longVersionCode else installedInfo.versionCode.toLong()
+            val installSucceeded = installedInfo != null && installedVersion == pendingVersion && (!wasInstalled || installedInfo.lastUpdateTime != beforeUpdate)
+            if (installSucceeded) {
+                val file = File(path)
+                if (file.parentFile?.absolutePath == pendingApkDownloadDirectory().absolutePath && file.name.endsWith(".apk", true)) {
+                    file.delete()
+                }
+                clearPendingInstallCleanup()
+            } else if (clearIfNotInstalled) {
+                clearPendingInstallCleanup()
+            }
+        } catch (e: Exception) {
+        }
+    }
+
     // 遙控器返回鍵
     // =====================================================
 
