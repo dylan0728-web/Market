@@ -1169,7 +1169,7 @@ downloadActive:false,downloadPercent:0,downloadState:""
 });
 });
 // Access checked by native layer; wait for cloud sort before first render.
-return Promise.all([applyCloudSort(),cloudVersionsPromise||loadCloudVersions()]).then(function(){
+if(!cloudVersionsPromise)cloudVersionsPromise=loadCloudVersions();return applyCloudSort().then(function(){/* apps+sort 到齊且權限(SSS/S)過濾完成即一次顯示;versions.json 背景回來原地更新版本/已安裝標籤,不重建卡片、不讓權限卡二次出現閃跳 */
 if(!appList.length){renderApps();firstRenderDone=true;setStatus("");return true;}
 renderApps();firstRenderDone=true;setStatus("");requestMetadata();
 return true;
