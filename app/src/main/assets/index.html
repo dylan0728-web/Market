@@ -130,9 +130,9 @@ h1{
  width:calc((100% - 64px)/4);min-width:0;margin:8px;
 }
 .app{
- position:relative;width:100%;height:calc((100vw - 140px)*3/16);aspect-ratio:4/3;min-width:0;
+ position:relative;width:100%;height:calc((100vw - 140px)*3/16 + 14px);aspect-ratio:4/3;min-width:0;
  display:flex;flex-direction:column;align-items:center;justify-content:center;
- gap:8px;padding:16px 12px 18px;
+ gap:8px;padding:16px 12px 32px;
  background:
  linear-gradient(145deg,rgba(20,45,72,.98),rgba(6,15,29,.99));
  border:1px solid rgba(78,160,220,.34);
@@ -279,7 +279,7 @@ button:hover,button:focus{
  h1{font-size:22px;letter-spacing:1px}
  #marketVersion{font-size:11px}
  #apps{display:flex;flex-wrap:wrap;gap:0;margin:-6px}
- #apps>.app{flex:0 0 calc((100% - 48px)/4);width:calc((100% - 48px)/4);height:calc((100vw - 112px)/4);margin:6px}
+ #apps>.app{flex:0 0 calc((100% - 48px)/4);width:calc((100% - 48px)/4);height:calc((100vw - 112px)/4 + 14px);margin:6px}
 }
 @media(prefers-reduced-motion:reduce){
  *,*:before,*:after{scroll-behavior:auto!important;transition:none!important}
@@ -461,7 +461,7 @@ let selectedIndex=0;
 let currentApp=null;
 let loading=false;
 let cloudVersions={};
-let cloudVersionLoaded=false;
+let cloudVersionLoaded=false;let firstRenderDone=false;let cloudVersionsPromise=null;
 
 /* Market version */
 function readMarketVersion(){
@@ -657,7 +657,7 @@ if(typeof value==="string"&&value.trim())clean[fileName]=value.trim();
 else if(typeof value==="number")clean[fileName]=String(value);
 });
 cloudVersions=clean;cloudVersionLoaded=true;
-if(appList.length)renderApps();
+if(firstRenderDone)updateVersionCards();
 return true;
 })
 .catch(function(e){console.warn("雲端版本清單讀取失敗：",e);cloudVersionLoaded=false;return false;});
@@ -773,7 +773,7 @@ if(label)label.textContent="下載中";
 }
 
 /* Render apps */
-function renderApps(){
+function updateAppCard(app){const card=Array.from(appsElement.querySelectorAll(".app")).find(item=>item.dataset.url===app.url);if(!card)return;const name=card.querySelector(".app-name");if(name)name.textContent=app.appName||app.name;card.setAttribute("aria-label",app.appName||app.name);const detail=card.querySelector(".app-detail");if(detail){const versionInfo=getVersionDisplay(app);detail.innerHTML="";detail.appendChild(document.createTextNode("版本："+versionInfo.version));if(versionInfo.update){const updateLabel=document.createElement("span");updateLabel.className="update-available";updateLabel.textContent="有新版本";detail.appendChild(document.createTextNode("｜"));detail.appendChild(updateLabel);}}const label=card.querySelector(".installed,.not-installed");if(label){if(app.installed===true&&app.packageName){label.className="installed";label.textContent="已安裝";}else{label.className="not-installed";label.textContent="尚未安裝";}}updateProgressCard(app);} function updateVersionCards(){updateStats();appList.forEach(updateAppCard);} function renderApps(){
 updateStats();
 appsElement.innerHTML="";
 if(!appList.length){
@@ -1080,9 +1080,7 @@ app.downloadState="";
 }
 });
 
-renderApps();
-
-const installedCount=appList.filter(app=>app.installed).length;
+if(firstRenderDone){updateStats();appList.forEach(updateAppCard);} const installedCount=appList.filter(app=>app.installed).length;
 setStatus("");
 }
 
@@ -1171,11 +1169,9 @@ downloadActive:false,downloadPercent:0,downloadState:""
 });
 });
 // Access checked by native layer; wait for cloud sort before first render.
-return applyCloudSort().then(function(){
-if(!appList.length){renderApps();setStatus("");return true;}
-renderApps();
-setStatus("");
-requestMetadata();
+return Promise.all([applyCloudSort(),cloudVersionsPromise||loadCloudVersions()]).then(function(){
+if(!appList.length){renderApps();firstRenderDone=true;setStatus("");return true;}
+renderApps();firstRenderDone=true;setStatus("");requestMetadata();
 return true;
 });
 })
@@ -1263,7 +1259,7 @@ if(app)handleAppClick(app);
 /* Init */
 readDeviceMac();
 readMarketVersion();
-loadCloudVersions();
+cloudVersionsPromise=loadCloudVersions();
 loadApps();
 
 })();
