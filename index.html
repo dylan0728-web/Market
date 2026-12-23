@@ -509,13 +509,13 @@ function iconFor(fileName){
 const imageName=ICON_MAP[fileName];
 if(!imageName)return "";
 const encoded=encodeURIComponent(imageName);
-const hasExtension=/\.(png|webp|jpe?g)$/i.test(imageName);
+const hasExtension=/\.(png|webp|jpe?g|svg)$/i.test(imageName);
 return ICON_BASE+encoded+(hasExtension?"":".png")+"?v="+ICON_VERSION;
 }
 
 function iconAlternatesFor(fileName){
 const imageName=ICON_MAP[fileName];
-if(!imageName||/\.(png|webp|jpe?g)$/i.test(imageName))return [];
+if(!imageName||/\.(png|webp|jpe?g|svg)$/i.test(imageName))return [];
 const encoded=encodeURIComponent(imageName);
 return ["webp","jpg","jpeg"].map(function(extension){
 return ICON_BASE+encoded+"."+extension+"?v="+ICON_VERSION;
