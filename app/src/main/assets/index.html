@@ -130,9 +130,9 @@ h1{
  width:calc((100% - 64px)/4);min-width:0;margin:8px;
 }
 .app{
- position:relative;width:100%;height:calc((100vw - 140px)*3/16);aspect-ratio:4/3;min-width:0;
+ position:relative;width:100%;height:calc((100vw - 140px)*3/16 + 14px);aspect-ratio:4/3;min-width:0;
  display:flex;flex-direction:column;align-items:center;justify-content:center;
- gap:8px;padding:16px 12px 18px;
+ gap:8px;padding:16px 12px 32px;
  background:
  linear-gradient(145deg,rgba(20,45,72,.98),rgba(6,15,29,.99));
  border:1px solid rgba(78,160,220,.34);
@@ -279,7 +279,7 @@ button:hover,button:focus{
  h1{font-size:22px;letter-spacing:1px}
  #versionDate,#marketVersion{font-size:11px}
  #apps{display:flex;flex-wrap:wrap;gap:0;margin:-6px}
- #apps>.app{flex:0 0 calc((100% - 48px)/4);width:calc((100% - 48px)/4);height:calc((100vw - 112px)/4);margin:6px}
+ #apps>.app{flex:0 0 calc((100% - 48px)/4);width:calc((100% - 48px)/4);height:calc((100vw - 112px)/4 + 14px);margin:6px}
 }
 @media(prefers-reduced-motion:reduce){
  *,*:before,*:after{scroll-behavior:auto!important;transition:none!important}
@@ -462,7 +462,7 @@ let selectedIndex=0;
 let currentApp=null;
 let loading=false;
 let cloudVersions={};
-let cloudVersionLoaded=false;
+let cloudVersionLoaded=false;let firstRenderDone=false;let sortApplied=false;
 
 /* 市場版本 */
 function readMarketVersion(){
@@ -625,7 +625,7 @@ return ICON_BASE+encoded+"."+extension+"?v="+ICON_VERSION;
 }
 
 /* 雲端排序：完全依照 sort.json，支援舊版 WebView */
-function applyCloudSort(){
+let sortDataPromise=null;function fetchSortData(){if(!sortDataPromise){sortDataPromise=fetch(SORT_URL,{method:"GET",cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).then(function(d){if(!d||!Array.isArray(d.files))throw new Error("排序資料格式不正確");return d;}).catch(function(e){console.warn("雲端排序讀取失敗，保留清單原始順序：",e);return null;});}return sortDataPromise;}function applySortData(data){if(!data||!Array.isArray(data.files))return false;const rank=new Map();data.files.forEach(function(fileName,index){if(typeof fileName==="string"&&!rank.has(fileName))rank.set(fileName,index);});appList=appList.map(function(app,index){return{app:app,index:index};}).sort(function(a,b){const rankA=rank.has(a.app.fileName)?rank.get(a.app.fileName):Number.MAX_SAFE_INTEGER;const rankB=rank.has(b.app.fileName)?rank.get(b.app.fileName):Number.MAX_SAFE_INTEGER;if(rankA!==rankB)return rankA-rankB;return a.index-b.index;}).map(function(item){return item.app;});sortApplied=true;return true;}function applyCloudSortUnused(){
 return fetch(SORT_URL,{method:"GET",cache:"no-store"})
 .then(function(response){if(!response.ok)throw new Error("HTTP "+response.status);return response.json();})
 .then(function(data){
@@ -659,7 +659,7 @@ if(typeof value==="string"&&value.trim())clean[fileName]=value.trim();
 else if(typeof value==="number")clean[fileName]=String(value);
 });
 cloudVersions=clean;cloudVersionLoaded=true;
-if(appList.length)renderApps();
+if(appList.length&&firstRenderDone)updateAllCardLabels();
 return true;
 })
 .catch(function(e){console.warn("雲端版本清單讀取失敗：",e);cloudVersionLoaded=false;return false;});
@@ -775,7 +775,7 @@ if(label)label.textContent="下載中";
 }
 
 /* 顯示 APP */
-function renderApps(){
+function renderApps(){firstRenderDone=true;
 updateStats();
 appsElement.innerHTML="";
 if(!appList.length){
@@ -875,7 +875,7 @@ card.appendChild(info);
 card.appendChild(progress);
 
 card.addEventListener("click",function(){
-selectedIndex=index;
+selectedIndex=appList.indexOf(app);
 updateSelection();
 handleAppClick(app);
 });
@@ -888,7 +888,7 @@ selectedIndex=Math.min(selectedIndex,appList.length-1);
 updateSelection();
 }
 
-function updateSelection(){
+function findCard(app){const cards=appsElement.querySelectorAll(".app");for(let i=0;i<cards.length;i++){if(cards[i].dataset.url===app.url)return cards[i];}return null;}function updateCardLabels(app){const card=findCard(app);if(!card)return;const nameEl=card.querySelector(".app-name");if(nameEl)nameEl.textContent=app.appName||app.name;card.setAttribute("aria-label",app.appName||app.name);const detail=card.querySelector(".app-detail");if(detail){const versionInfo=getVersionDisplay(app);detail.innerHTML="";detail.appendChild(document.createTextNode("版本："+versionInfo.version));if(versionInfo.update){const u=document.createElement("span");u.className="update-available";u.textContent="有新版本";detail.appendChild(document.createTextNode("｜"));detail.appendChild(u);}}const label=card.querySelector(".installed,.not-installed");if(label){if(app.installed===true&&app.packageName){label.className="installed";label.textContent="已安裝";}else{label.className="not-installed";label.textContent="尚未安裝";}}updateProgressCard(app);}function updateAllCardLabels(){appList.forEach(function(app){updateCardLabels(app);});updateStats();}function reorderCardsInPlace(){appList.forEach(function(app){const card=findCard(app);if(card)appsElement.appendChild(card);});updateSelection();}function updateSelection(){
 appsElement.querySelectorAll(".app").forEach((card,index)=>{
 card.classList.toggle("selected",index===selectedIndex);
 });
@@ -923,8 +923,7 @@ if(window.AndroidMarket&&typeof window.AndroidMarket.startDownload==="function")
 try{
 app.downloadActive=true;
 app.downloadPercent=0;
-app.downloadState="downloading";
-renderApps();
+app.downloadState="downloading";updateProgressCard(app);
 window.AndroidMarket.startDownload(app.url,app.fileName);
 }catch(e){
 app.downloadActive=false;
@@ -1080,47 +1079,14 @@ if(!app.downloadActive){
 app.downloadPercent=0;
 app.downloadState="";
 }
-});
-
-renderApps();
-
-const installedCount=appList.filter(app=>app.installed).length;
+});if(firstRenderDone)updateAllCardLabels();else updateStats();const installedCount=appList.filter(app=>app.installed).length;
 setStatus("");
 }
 
 window.onApkMetadata=onApkMetadata;
 
 /* 檢查本機安裝狀態 */
-function requestMetadata(){
-appList.forEach(function(app){
-app.appName=displayName(app.fileName);
-app.packageName="";
-app.installed=false;
-app.versionName="";
-app.icon=app.icon||iconFor(app.fileName);
-if(!app.downloadActive){
-app.downloadPercent=0;
-app.downloadState="";
-}
-});
-
-renderApps();
-
-if(window.AndroidMarket&&typeof window.AndroidMarket.inspectApks==="function"){
-const files=appList.map(app=>({
-url:app.url,
-fileName:app.fileName,
-appName:app.appName,
-versionName:""
-}));
-setStatus("");
-window.AndroidMarket.inspectApks(JSON.stringify(files));
-}else{
-setStatus("");
-}
-}
-
-window.refreshInstalledState=requestMetadata;
+function requestMetadata(){appList.forEach(function(app){app.appName=displayName(app.fileName);app.icon=app.icon||iconFor(app.fileName);if(!app.downloadActive){app.downloadPercent=0;app.downloadState="";}});if(firstRenderDone)updateAllCardLabels();if(window.AndroidMarket&&typeof window.AndroidMarket.inspectApks==="function"){const files=appList.map(function(app){return{url:app.url,fileName:app.fileName,appName:app.appName,versionName:""};});setStatus("");window.AndroidMarket.inspectApks(JSON.stringify(files));}else{setStatus("");}}window.refreshInstalledState=requestMetadata;
 
 /* Android 5.1 清單多來源備援：jsDelivr → GitHub Raw → GitHub API */
 function fetchAppsManifest(){
@@ -1150,47 +1116,7 @@ return trySource(0);
 }
 
 /* 讀取 GitHub Releases：Promise 寫法，支援舊版 WebView */
-function loadApps(){
-if(loading)return;
-loading=true;appList=[];updateStats();appsElement.innerHTML="";setStatus("");
-fetchAppsManifest()
-
-.then(function(manifest){
-const assets=manifest&&Array.isArray(manifest.apps)?manifest.apps:null;
-if(!assets)throw new Error("apps.json 格式不正確，請先執行 GitHub Actions 更新清單。");
-const seenFiles=new Set(),specialLevel=getSpecialAccessLevel();
-assets.forEach(function(asset){
-if(!asset||typeof asset.name!=="string")return;
-if(!asset.name.toLowerCase().endsWith(".apk"))return;
-if(typeof asset.browser_download_url!=="string")return;
-if(asset.browser_download_url.indexOf(RELEASE_PREFIX)!==0)return;
-if(isMarketUpdateAsset(asset.name)||!canShowSpecialApk(asset.name,specialLevel))return;
-if(asset.name==="File.Manager.+_3.2.8.apk"||seenFiles.has(asset.name))return;
-seenFiles.add(asset.name);
-appList.push({
-name:asset.name.replace(/\.apk$/i,""),appName:displayName(asset.name),fileName:asset.name,
-size:asset.size||0,version:asset.version||asset.release_tag||"未標示版本",versionName:"",
-url:asset.browser_download_url,icon:iconFor(asset.name),packageName:"",installed:false,
-downloadActive:false,downloadPercent:0,downloadState:""
-});
-});
-// 先顯示卡片，不等待雲端排序；排序完成後再調整順序。
-if(!appList.length){renderApps();setStatus("");return true;}
-renderApps();
-setStatus("");
-requestMetadata();
-applyCloudSort().then(function(){
-renderApps();
-});
-return true;
-})
-.catch(function(e){
-appList=[];updateStats();renderEmpty("讀取失敗："+e.message);setStatus("");
-})
-.then(function(){loading=false;});
-}
-
-/* Android TV 遙控器 */
+function loadApps(){if(loading)return;loading=true;appList=[];firstRenderDone=false;sortApplied=false;updateStats();appsElement.innerHTML="";setStatus("");let manifestData=null,manifestError=null,sortData=null,finished=false;function buildList(manifest){const assets=manifest&&Array.isArray(manifest.apps)?manifest.apps:null;if(!assets)throw new Error("apps.json 格式不正確，請先執行 GitHub Actions 更新清單。");const seenFiles=new Set(),specialLevel=getSpecialAccessLevel();const list=[];assets.forEach(function(asset){if(!asset||typeof asset.name!=="string")return;if(!asset.name.toLowerCase().endsWith(".apk"))return;if(typeof asset.browser_download_url!=="string")return;if(asset.browser_download_url.indexOf(RELEASE_PREFIX)!==0)return;if(isMarketUpdateAsset(asset.name)||!canShowSpecialApk(asset.name,specialLevel))return;if(asset.name==="File.Manager.+_3.2.8.apk"||seenFiles.has(asset.name))return;seenFiles.add(asset.name);list.push({name:asset.name.substring(0,asset.name.length-4),appName:displayName(asset.name),fileName:asset.name,size:asset.size||0,version:asset.version||asset.release_tag||"未標示版本",versionName:"",url:asset.browser_download_url,icon:iconFor(asset.name),packageName:"",installed:false,downloadActive:false,downloadPercent:0,downloadState:""});});return list;}function finishFirstRender(){if(finished)return;finished=true;loading=false;if(manifestError||!manifestData){appList=[];updateStats();renderEmpty("讀取失敗："+(manifestError?manifestError.message:"讀取逾時，請稍後再試。"));setStatus("");return;}try{appList=buildList(manifestData);}catch(e){appList=[];updateStats();renderEmpty("讀取失敗："+e.message);setStatus("");return;}if(sortData)applySortData(sortData);renderApps();setStatus("");if(appList.length)requestMetadata();}const manifestPromise=fetchAppsManifest().then(function(m){manifestData=m;if(finished&&!appList.length&&manifestData){finished=false;manifestError=null;finishFirstRender();}return m;}).catch(function(e){manifestError=e;return null;});const sortPromise=fetchSortData().then(function(d){sortData=d;if(finished&&d&&!sortApplied&&appList.length){applySortData(d);reorderCardsInPlace();}return d;});const versionsPromise=loadCloudVersions();const timeoutPromise=new Promise(function(resolve){setTimeout(function(){resolve("timeout");},15000);});Promise.race([Promise.all([manifestPromise,sortPromise,versionsPromise]),timeoutPromise]).then(function(){finishFirstRender();}).catch(function(){finishFirstRender();});}/* Android TV 遙控器 */
 
 function getGridColumnCount(){
 const cards=appsElement.querySelectorAll(".app");
@@ -1268,7 +1194,6 @@ if(app)handleAppClick(app);
 /* 啟動 */
 readDeviceMac();
 readMarketVersion();
-loadCloudVersions();
 loadApps();
 
 })();
