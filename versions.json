@@ -28,7 +28,7 @@
     "K_SSS.apk": "2.3.6",
     "KB_SSS.apk": "2.3.6",
     "G_SSS.apk": "4.0",
-    "HGT_S.apk": "0.2.195"
+    "HGT_S.apk": "0.2.198"
   },
   "asset_digests": {
     "AirScreen_2.3.1.apk": "sha256:f1573f762a04a8432bdc9ca0eb3d75ec12931bbdef8a233d9e1d421c91a2c062",
@@ -57,6 +57,6 @@
     "_1.0.6.apk": "sha256:a2e4dc90d0524a76b6207f65e50e46e165a81ac09dc197194ab2289422bafd5d",
     "_2.9.6.apk": "sha256:f632f68777fdf873262c6d32091adf513e5d1310a37dd036970d0d7f48df552d",
     "_8.13.32.apk": "sha256:de320805a569b1bd963cb0f3ac886fc59a5be80d422586f2520726ea62321de5",
-    "HGT_S.apk": "sha256:046717cb5a12f0636c4996e26e1fa436315a85632473c16dbab9a57ae778639d"
+    "HGT_S.apk": "sha256:4e17a4547fa8efb1c4823fe97645105d2474886fac9469e6fdcf3ab2bb9d133d"
   }
 }
