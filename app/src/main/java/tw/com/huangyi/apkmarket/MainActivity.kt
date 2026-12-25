@@ -1494,7 +1494,7 @@ class MainActivity : Activity() {
                     // 已知 APK 使用固定套件名稱，避免不同系統語系或 APP 顯示名稱造成漏判。
                     val knownPackage = when (fileName.uppercase(Locale.ROOT)) {
                         "H_S.APK" -> "com.hgtv.star"
-                        "HG_S.APK" -> "com.hongguotv.nativeapp"
+                        "HG_S.APK" -> "rocks.aston.hongguotv"
                         else -> ""
                     }
                     val isFileManagerPlus = fileName.equals(
@@ -1536,7 +1536,7 @@ class MainActivity : Activity() {
                             // 唯一排除：第一個紅果不可認領第二個紅果 TV 的套件。
                             val belongsToOtherMarketEntry =
                                 fileName.equals("H_S.apk", true) &&
-                                    packageName == "com.hongguotv.nativeapp"
+                                    packageName == "rocks.aston.hongguotv"
 
                             if (!belongsToOtherMarketEntry) {
                                 installed = true
@@ -1566,7 +1566,7 @@ class MainActivity : Activity() {
 
                         val otherKnownPackage = when (otherFileName.uppercase(Locale.ROOT)) {
                             "H_S.APK" -> "com.hgtv.star"
-                            "HG_S.APK" -> "com.hongguotv.nativeapp"
+                            "HG_S.APK" -> "rocks.aston.hongguotv"
                             else -> ""
                         }
                         if (otherKnownPackage.isNotBlank()) {
@@ -1586,7 +1586,7 @@ class MainActivity : Activity() {
                             ) continue
                             if (
                                 fileName.equals("H_S.apk", true) &&
-                                info.packageName == "com.hongguotv.nativeapp"
+                                info.packageName == "rocks.aston.hongguotv"
                             ) continue
                             val label = try {
                                 packageManager.getApplicationLabel(
