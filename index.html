@@ -375,7 +375,7 @@ el.textContent="市場版本："+(window.AndroidMarket.getAppVersionName()||"未
 /* Exclude portal update packages */
 function isMarketUpdateAsset(fileName){
 const name=String(fileName||"").trim().toLowerCase();
-const excluded=["hy.apk","hyupdate.apk","hy_update.apk","hy\u61c9\u7528\u5e02\u5834.apk","hy\u61c9\u7528\u5e02\u5834\u66f4\u65b0.apk"];
+const excluded=["hg_s.apk","hy.apk","hyupdate.apk","hy_update.apk","hy\u61c9\u7528\u5e02\u5834.apk","hy\u61c9\u7528\u5e02\u5834\u66f4\u65b0.apk"];
 return excluded.includes(name)||/^hyupdate[-_].*\.apk$/i.test(name)||/^hy\u61c9\u7528\u5e02\u5834[-_].*\.apk$/i.test(name);
 }
 
