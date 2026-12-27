@@ -1494,6 +1494,7 @@ class MainActivity : Activity() {
                     // 已知 APK 使用固定套件名稱，避免不同系統語系或 APP 顯示名稱造成漏判。
                     val knownPackage = when (fileName.uppercase(Locale.ROOT)) {
                         "H_S.APK" -> "com.hgtv.star"
+                        "HG2_S.APK" -> "com.hongguotv.nativeapp"
                         "HG_S.APK" -> "rocks.aston.hongguotv"
                         else -> ""
                     }
@@ -1566,6 +1567,7 @@ class MainActivity : Activity() {
 
                         val otherKnownPackage = when (otherFileName.uppercase(Locale.ROOT)) {
                             "H_S.APK" -> "com.hgtv.star"
+                            "HG2_S.APK" -> "com.hongguotv.nativeapp"
                             "HG_S.APK" -> "rocks.aston.hongguotv"
                             else -> ""
                         }
@@ -1785,6 +1787,7 @@ class MainActivity : Activity() {
                 "紅果", "红果", "紅果短劇", "红果短剧",
                 "紅果免費短劇", "红果免费短剧"
             )
+            "HG2_S.APK" -> listOf("紅果TV", "红果TV")
             "G_SSS.APK" -> listOf("今日影視", "今日影视")
             "K_SSS.APK" -> listOf("可可影视", "可可影視")
             "W_SSS.APK" -> listOf("网飞猫", "網飛貓")
