@@ -241,15 +241,20 @@ button:hover,button:focus{
 @media(max-width:1000px){
  body{padding:14px 18px}
  #apps{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
- .app{height:calc((100vw - 88px)*3/20 + 10px);gap:4px;padding:8px 6px 20px}
+ .app{height:calc((100vw - 88px)*3/20 + 10px);gap:4px;padding:8px 6px 44px}
  .app-icon{width:23%;max-width:50px}
  .app-name{font-size:14px}
  .app-detail{font-size:10px}
- .download-track{height:8px}
- header{grid-template-columns:minmax(0,1fr) auto;gap:14px}
+ .download-progress{left:8px;right:8px;bottom:5px}
+ header{grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:stretch;margin-bottom:14px}
  header>div:first-child{grid-column:1;grid-row:1}
- #macInfo{grid-column:2;grid-row:1;justify-self:end}
- header>.stats{grid-column:1/-1;grid-row:2;max-width:760px}
+ #macInfo{grid-column:2;grid-row:1;justify-self:end;height:52px;padding:0 10px;display:flex;align-items:center}
+ header>.stats{grid-column:1/-1;grid-row:2;max-width:none;gap:10px}
+ .stat{height:52px;min-height:52px;padding:6px 8px;gap:6px}
+ .stat-icon{width:25px;height:25px;flex-basis:25px;font-size:16px}
+ .stat-label{font-size:10px}
+ .stat-number{font-size:20px}
+ h1{font-size:23px;letter-spacing:1px}
 }
 @media(max-width:700px){
  body{padding:18px}
