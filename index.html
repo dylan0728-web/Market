@@ -17,7 +17,7 @@
 }
 html{min-height:100%;height:auto;overflow-x:hidden;overflow-y:auto;scroll-behavior:auto}
 body{
- margin:0;padding:16px 22px;color:#edf7ff;
+ margin:0;padding:24px 34px;color:#edf7ff;
  font-family:Arial,"Microsoft JhengHei",sans-serif;
  background:
  radial-gradient(ellipse at 50% -15%,rgba(18,104,190,.28),transparent 43%),
@@ -46,7 +46,7 @@ header{
  margin-bottom:18px;width:100%;
 }
 h1{
- font-size:25px;margin:0;letter-spacing:2px;font-weight:900;
+ font-size:30px;margin:0;letter-spacing:3px;font-weight:900;
  color:#f3fbff;
  text-shadow:0 0 10px rgba(72,196,255,.55),0 0 25px rgba(30,130,255,.35);
 }
@@ -97,7 +97,7 @@ h1{
 }
 .stat-label{color:#91b4d2;font-size:12px;margin-bottom:4px;white-space:nowrap}
 .stat-number{
- color:#f1fbff;font-size:19px;font-weight:900;line-height:1;
+ color:#f1fbff;font-size:23px;font-weight:900;line-height:1;
  letter-spacing:.5px;font-variant-numeric:tabular-nums;
  text-shadow:0 0 12px rgba(98,231,255,.38);
 }
@@ -111,13 +111,13 @@ h1{
 
 /* App cards */
 #apps{
- display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
- gap:12px;padding-bottom:32px;
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:18px;padding-bottom:40px;
 }
 .app{
- position:relative;width:100%;aspect-ratio:4/3;height:calc((100vw - 104px)*3/20 + 12px);min-width:0;min-height:0;
+ position:relative;width:100%;aspect-ratio:4/3;height:calc((100vw - 122px)*3/16 + 14px);min-width:0;min-height:0;
  display:flex;flex-direction:column;align-items:center;justify-content:center;
- gap:5px;padding:10px 8px 24px;
+ gap:8px;padding:16px 14px 32px;
  background:
  linear-gradient(145deg,rgba(20,45,72,.98),rgba(6,15,29,.99));
  border:1px solid rgba(78,160,220,.34);
@@ -146,7 +146,7 @@ h1{
 }
 .app-icon{
  position:relative;z-index:1;
- width:24%;max-width:58px;aspect-ratio:1/1;flex-shrink:0;
+ width:28%;max-width:76px;aspect-ratio:1/1;flex-shrink:0;
  border-radius:12px;
  background:linear-gradient(145deg,#315c82,#12243c);
  border:1px solid rgba(120,210,255,.38);
@@ -157,10 +157,10 @@ h1{
 .app-icon img{width:100%;height:100%;object-fit:contain}
 .app-info{position:relative;z-index:1;width:100%;min-width:0;flex:0 1 auto;text-align:center}
 .app-name{
- color:#f2f9ff;font-size:15px;font-weight:bold;margin-bottom:5px;
+ color:#f2f9ff;font-size:18px;font-weight:bold;margin-bottom:5px;
  overflow-wrap:anywhere;text-shadow:0 0 10px rgba(82,174,255,.15);
 }
-.app-detail{color:#a9c5dc;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.app-detail{color:#a9c5dc;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 .update-available{
  display:inline-block;color:#061723;
  background:linear-gradient(90deg,#63edbd,#79eaff);
@@ -184,7 +184,7 @@ h1{
 /* Per-card download progress: fixed at card bottom */
 .download-progress{
  display:none;position:absolute;
- left:10px;right:10px;bottom:6px;
+ left:14px;right:14px;bottom:8px;
  width:auto;margin:0;z-index:2;
 }
 .download-progress-label{
@@ -192,7 +192,7 @@ h1{
  color:#dceeff;font-size:12px;margin-bottom:5px;
 }
 .download-track{
- width:100%;height:9px;
+ width:100%;height:14px;
  background:rgba(2,12,23,.95);
  border:1px solid rgba(120,197,235,.48);
  border-radius:4px;overflow:hidden;
@@ -239,6 +239,13 @@ button:hover,button:focus{
 
 /* Tablet and TV box */
 @media(max-width:1000px){
+ body{padding:14px 18px}
+ #apps{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+ .app{height:calc((100vw - 88px)*3/20 + 10px);gap:4px;padding:8px 6px 20px}
+ .app-icon{width:23%;max-width:50px}
+ .app-name{font-size:14px}
+ .app-detail{font-size:10px}
+ .download-track{height:8px}
  header{grid-template-columns:minmax(0,1fr) auto;gap:14px}
  header>div:first-child{grid-column:1;grid-row:1}
  #macInfo{grid-column:2;grid-row:1;justify-self:end}
