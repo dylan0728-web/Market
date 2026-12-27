@@ -240,20 +240,20 @@ button:hover,button:focus{
 /* Tablet and TV box */
 @media(max-width:1000px){
  body{padding:14px 18px}
- #apps{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
- .app{height:calc((100vw - 88px)*3/20 + 10px);gap:4px;padding:8px 6px 44px}
- .app-icon{width:23%;max-width:50px}
- .app-name{font-size:14px}
+ #apps{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+ .app{height:calc((100vw - 76px)*3/16 + 10px);gap:4px;padding:8px 6px 44px}
+ .app-icon{width:28%;max-width:60px}
+ .app-name{font-size:15px}
  .app-detail{font-size:10px}
  .download-progress{left:8px;right:8px;bottom:5px}
  header{grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:stretch;margin-bottom:14px}
  header>div:first-child{grid-column:1;grid-row:1}
  #macInfo{grid-column:2;grid-row:1;justify-self:end;height:52px;padding:0 10px;display:flex;align-items:center}
- header>.stats{grid-column:1/-1;grid-row:2;max-width:none;gap:10px}
- .stat{height:52px;min-height:52px;padding:6px 8px;gap:6px}
- .stat-icon{width:25px;height:25px;flex-basis:25px;font-size:16px}
+ header>.stats{grid-column:1/-1;grid-row:2;max-width:none;width:100%;gap:8px}
+ .stat{height:52px;min-height:52px;padding:6px;gap:5px;min-width:0}
+ .stat-icon{width:22px;height:22px;flex-basis:22px;font-size:14px}
  .stat-label{font-size:10px}
- .stat-number{font-size:20px}
+ .stat-number{font-size:18px}
  h1{font-size:23px;letter-spacing:1px}
 }
 @media(max-width:700px){
@@ -287,7 +287,7 @@ button:hover,button:focus{
  .stat-number{font-size:18px}
  .app{padding:9px 9px 38px;gap:6px}
  .app-icon{width:45%;border-radius:10px}
- .app-name{font-size:14px}
+ .app-name{font-size:15px}
  .app-detail{font-size:10px}
  .installed,.not-installed{font-size:10px;padding:3px 6px}
  .download-progress{left:9px;right:9px;bottom:8px}

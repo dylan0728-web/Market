@@ -258,22 +258,22 @@ button:hover,button:focus{
  body{padding:14px 18px}
  h1{font-size:23px;letter-spacing:1px}
  #apps{margin:-5px}
- #apps>.app{flex:0 0 calc((100% - 50px)/5);width:calc((100% - 50px)/5);margin:5px}
- .app{height:calc((100vw - 92px)*3/20 + 10px);gap:4px;padding:8px 6px 44px}
- .app-icon{width:23%;max-width:50px;margin-bottom:4px}
- .app-name{font-size:14px;margin-bottom:2px}
+ #apps>.app{flex:0 0 calc((100% - 40px)/4);width:calc((100% - 40px)/4);margin:5px}
+ .app{height:calc((100vw - 76px)*3/16 + 10px);gap:4px;padding:8px 6px 44px}
+ .app-icon{width:28%;max-width:60px;margin-bottom:4px}
+ .app-name{font-size:15px;margin-bottom:2px}
  .app-detail{font-size:10px}
  .installed,.not-installed{font-size:11px;padding:3px 8px;margin-top:4px}
  .download-progress{left:8px;right:8px;bottom:5px}
- header{gap:10px;align-items:stretch;margin-bottom:14px}
- header>div:first-child{flex:0 0 175px;min-width:0;margin:0}
- header>.stats{flex:1 1 0;max-width:none;min-width:0;margin:0;left:0}
- .stats>.stat{flex:0 0 calc((100% - 20px)/3);width:calc((100% - 20px)/3);height:52px;min-height:52px;padding:6px 8px;margin-right:10px}
+ header{flex-wrap:wrap;align-items:stretch;margin-bottom:14px}
+ header>div:first-child{order:1;flex:1 1 0;min-width:0;margin:0}
+ #macInfo{order:2;margin:0 0 0 10px;height:52px;padding:0 10px;font-size:14px;display:flex;align-items:center}
+ header>.stats{order:3;flex:0 0 100%;width:100%;max-width:none;min-width:0;margin:10px 0 0;left:0}
+ .stats>.stat{flex:0 0 calc((100% - 16px)/3);width:calc((100% - 16px)/3);height:52px;min-height:52px;padding:6px;margin-right:8px}
  .stats>.stat:last-child{margin-right:0}
- #macInfo{margin:0;height:52px;padding:0 10px;font-size:15px;display:flex;align-items:center}
- .stat-icon{width:25px;height:25px;flex-basis:25px;font-size:16px;margin-right:6px}
+ .stat-icon{width:22px;height:22px;flex-basis:22px;font-size:14px;margin-right:5px}
  .stat-label{font-size:10px}
- .stat-number{font-size:20px}
+ .stat-number{font-size:18px}
 }
 @media(max-width:700px){
  /* Android 7.0: title, stats, MAC in one row; four-column cards */
