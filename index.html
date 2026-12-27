@@ -239,10 +239,24 @@ button:hover,button:focus{
 
 /* Tablet and TV box */
 @media(max-width:1000px){
- header{grid-template-columns:minmax(0,1fr) auto;gap:14px}
+ /* Small CSS width boxes (e.g. UBOX 10): same layout, scaled down only */
+ body{padding:20px 52px}
+ header{grid-template-columns:minmax(0,1fr) auto;gap:12px}
  header>div:first-child{grid-column:1;grid-row:1}
- #macInfo{grid-column:2;grid-row:1;justify-self:end}
+ #macInfo{grid-column:2;grid-row:1;justify-self:end;padding:7px 8px;font-size:13px}
  header>.stats{grid-column:1/-1;grid-row:2;max-width:760px}
+ h1{font-size:24px;letter-spacing:2px}
+ #marketVersion{font-size:12px}
+ .stat{min-height:54px;padding:6px 7px;gap:6px}
+ .stat-icon{width:22px;height:22px;flex-basis:22px;font-size:14px}
+ .stat-label{font-size:9px}
+ .stat-number{font-size:17px}
+ #apps{gap:12px}
+ .app{height:calc((100vw - 146px)*3/16 + 12px);padding:12px 10px 30px;gap:6px}
+ .app-icon{max-width:60px}
+ .app-name{font-size:15px}
+ .app-detail{font-size:11px}
+ .installed,.not-installed{font-size:11px;padding:3px 8px}
 }
 @media(max-width:700px){
  body{padding:18px}

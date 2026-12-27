@@ -254,14 +254,24 @@ button:hover,button:focus{
 
 /* Tablet and TV box: title, stats and MAC in one row */
 @media(max-width:1000px){
+ /* Small CSS width boxes (e.g. UBOX 10): same layout, scaled down only */
+ body{padding:20px 52px}
  header{gap:8px}
- header>div:first-child{flex:0 0 205px;min-width:0}
+ header>div:first-child{flex:0 0 175px;min-width:0}
  header>.stats{flex:1 1 0;max-width:none;min-width:0}
- #macInfo{margin:0;padding:9px 10px;font-size:15px}
- .stat{padding:7px 8px}
- .stat-icon{width:25px;height:25px;flex-basis:25px;font-size:16px;margin-right:6px}
- .stat-label{font-size:10px}
- .stat-number{font-size:20px}
+ h1{font-size:24px;letter-spacing:2px}
+ #marketVersion{font-size:12px}
+ #macInfo{margin:0;padding:7px 8px;font-size:13px}
+ .stat{min-height:54px;padding:6px 7px}
+ .stat-icon{width:22px;height:22px;flex-basis:22px;font-size:14px;margin-right:5px}
+ .stat-label{font-size:9px}
+ .stat-number{font-size:17px}
+ #apps{margin:-6px}
+ #apps>.app{flex:0 0 calc((100% - 48px)/4);width:calc((100% - 48px)/4);margin:6px;height:calc((100vw - 146px)*3/16 + 12px);padding:12px 10px 30px;gap:6px}
+ .app-icon{max-width:60px}
+ .app-name{font-size:15px}
+ .app-detail{font-size:11px}
+ .installed,.not-installed{font-size:11px;padding:3px 8px}
 }
 @media(max-width:700px){
  /* Android 7.0: title, stats, MAC in one row; four-column cards */
