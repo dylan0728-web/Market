@@ -1488,8 +1488,14 @@ class MainActivity : Activity() {
                     val url = item.optString("url", "")
                     val fileName = item.optString("fileName", "")
                     val appName = item.optString("appName", "")
+                    // Cloud card data (cards.json) may supply package/access so a
+                    // new card needs no market update to detect installed state.
+                    val cardPackage = item.optString("packageName", "").trim()
+                        .takeIf { it.matches(Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")) }
+                        ?: ""
+                    val cardAccessLevel = item.optString("accessLevel", "")
 
-                    if (!canAccessApk(fileName)) continue
+                    if (!canAccessApk(fileName, cardAccessLevel)) continue
 
                     // 已知 APK 使用固定套件名稱，避免不同系統語系或 APP 顯示名稱造成漏判。
                     val knownPackage = when (fileName.uppercase(Locale.ROOT)) {
@@ -1509,8 +1515,10 @@ class MainActivity : Activity() {
                     var packageName = if (isFileManagerPlus) {
                         ""
                     } else {
-                        knownPackage.ifBlank {
-                            prefs.getString("package_$fileName", "") ?: ""
+                        cardPackage.ifBlank {
+                            knownPackage.ifBlank {
+                                prefs.getString("package_$fileName", "") ?: ""
+                            }
                         }
                     }
                     var installed = false
@@ -1578,6 +1586,10 @@ class MainActivity : Activity() {
                         val otherPackage = prefs.getString("package_$otherFileName", "") ?: ""
                         if (otherPackage.isNotBlank()) {
                             packagesOwnedByOtherApks.add(otherPackage)
+                        }
+                        val otherCardPackage = other.optString("packageName", "").trim()
+                        if (otherCardPackage.isNotBlank()) {
+                            packagesOwnedByOtherApks.add(otherCardPackage)
                         }
                     }
 
@@ -1746,10 +1758,17 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun canAccessApk(fileName: String): Boolean {
+    private fun canAccessApk(fileName: String, cardAccessLevel: String = ""): Boolean {
         if (!authorized) return false
 
-        return when (requiredSpecialLevel(fileName)) {
+        val fromCard = cardAccessLevel.trim().uppercase(Locale.ROOT)
+            .takeIf { it == "S" || it == "SSS" } ?: ""
+        val required = when {
+            requiredSpecialLevel(fileName) == "SSS" || fromCard == "SSS" -> "SSS"
+            requiredSpecialLevel(fileName) == "S" || fromCard == "S" -> "S"
+            else -> ""
+        }
+        return when (required) {
             "SSS" -> specialAccessLevel == "SSS"
             "S" -> specialAccessLevel == "S" || specialAccessLevel == "SSS"
             else -> true
@@ -2572,6 +2591,7 @@ class MainActivity : Activity() {
             ).show()
         }
 
+        notifyInstallFinished()
         refreshInstalledState()
     }
 
@@ -2586,6 +2606,20 @@ class MainActivity : Activity() {
     // =====================================================
     // 更新網頁中的已安裝狀態
     // =====================================================
+
+    // Tell the page the system installer finished (success or cancel) so it
+    // keeps the card locked, refreshes installed state, then unlocks.
+    private fun notifyInstallFinished() {
+        if (!::webView.isInitialized || !authorized) return
+        runOnUiThread {
+            if (!isFinishing && !isDestroyed && ::webView.isInitialized && authorized) {
+                webView.evaluateJavascript(
+                    "window.onApkInstallFinished && window.onApkInstallFinished();",
+                    null
+                )
+            }
+        }
+    }
 
     private fun refreshInstalledState() {
         if (!::webView.isInitialized || !authorized) return
@@ -3265,6 +3299,7 @@ class MainActivity : Activity() {
             pendingInstallCheck = false
             installInProgress = false
             cleanupPendingInstalledApk(true)
+            notifyInstallFinished()
             if (::webView.isInitialized) refreshInstalledState()
             launchNextQueuedInstall()
         }
