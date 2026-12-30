@@ -24,12 +24,13 @@
     "SideloadLauncher_2.0.1.apk": "2.0.1",
     "Emotn.Store_1.0.40_S.apk": "1.0.40",
     "ProtonVPN.apk": "5.20.57.0",
-    "HG_S.apk": "0.2.212",
+    "HG_S.apk": "0.2.213",
     "K_SSS.apk": "2.3.6",
     "KB_SSS.apk": "2.3.6",
     "G_SSS.apk": "4.0",
     "HGT_S.apk": "0.2.202",
-    "HG2_S.apk": "0.37.8+77"
+    "HG2_S.apk": "0.37.8+77",
+    "NEWAPP_S.apk": "0.2.132"
   },
   "asset_digests": {
     "AirScreen_2.3.1.apk": "sha256:f1573f762a04a8432bdc9ca0eb3d75ec12931bbdef8a233d9e1d421c91a2c062",
@@ -40,7 +41,7 @@
     "ES.apk": "sha256:3ffe26fa436d22d12b5b315645886647955882a9938b01b3c77ed88cd3477c4c",
     "FileManager+_3.2.8.apk": "sha256:2a8034bc195be52676f16323dbfc5f7c5d87beeecbcb6e5b83509ab1b9f7665f",
     "G_SSS.apk": "sha256:9e8f6cc638f09b5a3983e86c90425c60ff4f779684f6856904185d804e941979",
-    "HG_S.apk": "sha256:7426a124eb31f145e3f57ea7cd1381f51fdd9d644758369ce42636901dcaea8e",
+    "HG_S.apk": "sha256:b5b7bce410d4a859087b90e5749fd79d6ca2a82104cd39e5c648f109540ea713",
     "H_S.apk": "sha256:2422d1eb83e82b5cac3b7d002eb3f910b3af721adf7bd1e5a5b6163da351e185",
     "IQQIKeyboard_2.2.7942.0.apk": "sha256:57dc6678cedc0fd92ae06e83578840b14663baf825d49f728b72009c1f84c095",
     "I_SSS.apk": "sha256:97b02aa5ec5ff299124565acf4eaaf44b5cab0e87b823cc9aa70560c67dec6ec",
@@ -59,6 +60,7 @@
     "_2.9.6.apk": "sha256:f632f68777fdf873262c6d32091adf513e5d1310a37dd036970d0d7f48df552d",
     "_8.13.32.apk": "sha256:de320805a569b1bd963cb0f3ac886fc59a5be80d422586f2520726ea62321de5",
     "HGT_S.apk": "sha256:fb4493090c1036bb45c65ebfb52d1e0d248f865e75f8c3340e29b735b1947fe4",
-    "HG2_S.apk": "sha256:4f0ce0a83bf243b0b7fe0b5e6f8240e6d0a9caccd50143e3f54ae109c2453aa5"
+    "HG2_S.apk": "sha256:4f0ce0a83bf243b0b7fe0b5e6f8240e6d0a9caccd50143e3f54ae109c2453aa5",
+    "NEWAPP_S.apk": "sha256:7fae60483b98e0e205130fd6e15c28d99ec81083fbe8641422be21f28a14dc43"
   }
 }
