@@ -641,6 +641,18 @@ function setFilter(filter){
 currentFilter=filter;selectedIndex=0;
 renderApps();scrollPageToTop();updateStatSelection();
 }
+/* Focus recovery: when the filtered list becomes empty (for example the
+   last updatable card was just updated and leaves the update list),
+   move focus back to the top stat box for the current filter so the
+   remote can keep moving instead of being stuck on a removed card. */
+function focusStatsForFilter(){
+focusZone="stats";selectedIndex=0;
+statElements.forEach(function(el,i){
+if(el.getAttribute("data-filter")===currentFilter)statIndex=i;
+});
+updateStatSelection();scrollPageToTop();
+try{statElements[statIndex].focus();}catch(e){}
+}
 statElements.forEach(function(el,i){
 el.addEventListener("click",function(){
 focusZone="stats";statIndex=i;
@@ -923,7 +935,7 @@ appsElement.innerHTML="";
 var list=visibleApps();
 if(!list.length){
 renderEmpty(currentFilter==="installed"?"目前沒有已安裝應用。移到上排按「全部應用」可看全部。":currentFilter==="update"?"目前沒有可更新應用。移到上排按「全部應用」可看全部。":"目前沒有找到 APK，請確認 GitHub Releases 是否已上傳檔案。");
-updateStatSelection();
+if(currentFilter!=="all")focusStatsForFilter();else updateStatSelection();
 return;
 }
 selectedIndex=Math.max(0,Math.min(selectedIndex,list.length-1));
@@ -1418,9 +1430,10 @@ updateSelection();scrollPageToTop();
 try{statElements[statIndex].focus();}catch(e){}
 }
 function leaveStats(){
-focusZone="apps";
 var list=visibleApps();
-if(list.length)selectedIndex=Math.min(statIndex,list.length-1);
+if(!list.length){focusStatsForFilter();return;}
+focusZone="apps";
+selectedIndex=Math.min(statIndex,list.length-1);
 updateSelection();
 var card=appsElement.querySelectorAll(".app")[selectedIndex];
 if(card)scrollCardIntoView(card,selectedIndex,"down");
@@ -1437,7 +1450,7 @@ try{statElements[statIndex].focus();}catch(e){}
 return;
 }
 var list=visibleApps();
-if(!list.length){if(direction==="up")enterStats();return;}
+if(!list.length){focusStatsForFilter();return;}
 var columns=getGridColumnCount();
 if(direction==="right")moveSelection(selectedIndex+1,"right");
 else if(direction==="left")moveSelection(selectedIndex-1,"left");
