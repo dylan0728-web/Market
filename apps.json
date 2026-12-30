@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-30T14:59:07Z",
+  "generated_at": "2026-12-30T16:03:04Z",
   "apps": [
     {
       "name": "AirScreen_2.3.1.apk",
@@ -67,7 +67,7 @@
     },
     {
       "name": "HG_S.apk",
-      "size": 31729947,
+      "size": 31775102,
       "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/HG_S.apk",
       "version": "market-update",
       "release_tag": "market-update",
@@ -117,6 +117,14 @@
       "name": "LetsView_1.5.20.apk",
       "size": 39285888,
       "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/LetsView_1.5.20.apk",
+      "version": "market-update",
+      "release_tag": "market-update",
+      "release_name": "HY Market Update"
+    },
+    {
+      "name": "NEWAPP_S.apk",
+      "size": 50949690,
+      "browser_download_url": "https://github.com/dylan0728-web/Market/releases/download/market-update/NEWAPP_S.apk",
       "version": "market-update",
       "release_tag": "market-update",
       "release_name": "HY Market Update"
