@@ -246,11 +246,11 @@
     },
     {
       "fileName": "NEWAPP_S.apk",
-      "name": "空白卡片1",
-      "iconUrl": "",
-      "packageName": "",
-      "sort": 991,
-      "visible": false,
+      "name": "火石盒子管家",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/NEWAPP_S.png",
+      "packageName": "com.flintline.app",
+      "sort": 27,
+      "visible": true,
       "accessLevel": "S"
     },
     {
