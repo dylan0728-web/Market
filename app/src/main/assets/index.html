@@ -117,6 +117,21 @@ h1{
  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 22px rgba(45,174,255,.22);
 }
 
+
+.stat{cursor:pointer;outline:none}
+.stat.active{
+ border-color:#63edbd;
+ background:linear-gradient(135deg,rgba(10,110,82,.98),rgba(6,64,72,.98));
+ box-shadow:inset 0 0 0 2px rgba(99,237,189,.65),0 0 20px rgba(99,237,189,.45);
+}
+.stat.active .stat-label{color:#d8ffe9;font-weight:bold}
+.stat.active .stat-number{color:#ffffff;text-shadow:0 0 12px rgba(99,237,189,.8)}
+.stat.active .stat-icon{background:linear-gradient(145deg,rgba(99,237,189,.55),rgba(46,174,255,.35));border-color:#63edbd;color:#ffffff}
+.stat.focused,.stat:focus{
+ border-color:#ffd166;
+ box-shadow:inset 0 0 0 2px rgba(255,209,102,.85),0 0 0 3px rgba(255,209,102,.55),0 0 24px rgba(255,209,102,.5);
+}
+
 /* Hide home status bar */
 #status{display:none!important}
 
@@ -219,7 +234,7 @@ h1{
  border-radius:3px;transition:width .25s;
  box-shadow:0 0 8px rgba(91,225,255,.75),0 0 16px rgba(45,175,255,.55);
 }
-.empty{grid-column:1/-1;text-align:center;padding:55px 15px;color:#b9d2e8;font-size:17px}
+.empty{flex:0 0 100%;grid-column:1/-1;text-align:center;padding:55px 15px;color:#b9d2e8;font-size:17px}
 
 /* Action dialog */
 #dialog{
@@ -307,21 +322,21 @@ button:hover,button:focus{
 </div>
 
 <section class="stats" aria-label="應用程式統計">
-<div class="stat">
+<div class="stat active" tabindex="0" role="button" data-filter="all" aria-label="全部應用" aria-pressed="true">
 <div class="stat-icon">▦</div>
 <div>
 <div class="stat-label">全部應用</div>
 <div class="stat-number" id="totalCount">0</div>
 </div>
 </div>
-<div class="stat">
+<div class="stat" tabindex="0" role="button" data-filter="installed" aria-label="已安裝應用" aria-pressed="false">
 <div class="stat-icon">✓</div>
 <div>
 <div class="stat-label">已安裝應用</div>
 <div class="stat-number" id="installedCount">0</div>
 </div>
 </div>
-<div class="stat">
+<div class="stat" tabindex="0" role="button" data-filter="update" aria-label="可更新應用" aria-pressed="false">
 <div class="stat-icon">↻</div>
 <div>
 <div class="stat-label">可更新應用</div>
@@ -458,6 +473,14 @@ const ICON_BASE="https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/";
 const ICON_VERSION="20261218-1";
 const SORT_URL="https://raw.githubusercontent.com/dylan0728-web/Market/main/sort.json";
 const CLOUD_VERSION_URL="https://raw.githubusercontent.com/dylan0728-web/Market/main/versions.json";
+const CARDS_SOURCES=[
+{url:"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/cards.json",name:"CDN"},
+{url:"https://raw.githubusercontent.com/dylan0728-web/Market/main/cards.json",name:"GitHub Raw"},
+{url:"https://api.github.com/repos/dylan0728-web/Market/contents/cards.json?ref=main",name:"GitHub API",headers:{"Accept":"application/vnd.github.raw+json"}}
+];
+/* Seed copy of cards.json: used only until cloud cards.json is reachable,
+   so existing cards never disappear during migration. Cloud data wins. */
+const CARD_SEED=[{"fileName":"H_S.apk","name":"HGTV","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/H_S.png","packageName":"com.hgtv.star","sort":1,"visible":true,"accessLevel":"S"},{"fileName":"HG2_S.apk","name":"紅果TV","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/HGT_S.svg","packageName":"com.hongguotv.nativeapp","sort":2,"visible":true,"accessLevel":"S"},{"fileName":"HG_S.apk","name":"紅果短劇","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/HGT_S.svg","packageName":"rocks.aston.hongguotv","sort":3,"visible":true,"accessLevel":"S"},{"fileName":"D_SSS.apk","name":"獨播庫","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/D_SSS.png","packageName":"","sort":4,"visible":true,"accessLevel":"SSS"},{"fileName":"K_SSS.apk","name":"酷播(原愛壹帆)","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/K_SSS.png","packageName":"","sort":5,"visible":true,"accessLevel":"SSS"},{"fileName":"I_SSS.apk","name":"愛壹帆","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/I_SSS.png","packageName":"","sort":6,"visible":true,"accessLevel":"SSS"},{"fileName":"G_SSS.apk","name":"劇迷TV","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/jumi.png","packageName":"","sort":7,"visible":true,"accessLevel":"SSS"},{"fileName":"W_SSS.apk","name":"网飞猫","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/W_SSS.png","packageName":"","sort":8,"visible":true,"accessLevel":"SSS"},{"fileName":"SmartTube.apk","name":"SmartTube","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/SmartTube_stable_32.56.png","packageName":"","sort":9,"visible":true,"accessLevel":""},{"fileName":"Orz.apk","name":"Orz","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/Orz_1.2.1-20260512.png","packageName":"","sort":10,"visible":true,"accessLevel":""},{"fileName":"IQQIKeyboard_2.2.7942.0.apk","name":"IQQI Keyboard","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/IQQIKeyboard_2.2.7942.0.png","packageName":"","sort":11,"visible":true,"accessLevel":""},{"fileName":"_8.13.32.apk","name":"樂播投屏","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/LeboCast_8.13.32.png","packageName":"","sort":12,"visible":true,"accessLevel":""},{"fileName":"LetsView_1.5.20.apk","name":"LetsView投屏","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/LetsView_1.5.20.png","packageName":"","sort":13,"visible":true,"accessLevel":""},{"fileName":"ProtonVPN.apk","name":"ProtonVPN","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/ProtonVPN.png","packageName":"","sort":14,"visible":true,"accessLevel":""},{"fileName":"AppDrawer.apk","name":"App Drawer_6_選單","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/AppDrawer_6.png","packageName":"","sort":15,"visible":true,"accessLevel":""},{"fileName":"FileManager+_3.2.8.apk","name":"File Manager+","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/FileManagerPlus_3.2.8.png","packageName":"","sort":16,"visible":true,"accessLevel":""},{"fileName":"_1.0.6.apk","name":"瀏覽器","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/Browser_1.0.6.png","packageName":"","sort":17,"visible":true,"accessLevel":""},{"fileName":"SideloadLauncher_2.0.1.apk","name":"Sideload Launcher","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/SideloadLauncher_2.0.1.png","packageName":"","sort":18,"visible":true,"accessLevel":""},{"fileName":"Speedtest_4.1.9.apk","name":"Speedtest","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/Speedtest_4.1.9.png","packageName":"","sort":19,"visible":true,"accessLevel":""},{"fileName":"ES.apk","name":"ES檔案瀏覽器","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/ES.png","packageName":"","sort":20,"visible":true,"accessLevel":""},{"fileName":"AirScreen_2.3.1.apk","name":"AirScreen","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/AirScreen_2.3.1.png","packageName":"","sort":21,"visible":true,"accessLevel":""},{"fileName":"Trust.DNS_1.3.3.apk","name":"Trust DNS","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/Trust_DNS_1.3.3.png","packageName":"","sort":22,"visible":true,"accessLevel":""},{"fileName":"APKPure_3.17.58.apk","name":"APKPure","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/APKPure_3.17.58.png","packageName":"","sort":23,"visible":true,"accessLevel":""},{"fileName":"_1.0.0.apk","name":"遠程安裝","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/RemoteInstall_1.0.0.png","packageName":"","sort":24,"visible":true,"accessLevel":""},{"fileName":"_1.0-20241014.apk","name":"文件管理器","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/FileManager_1.0-20241014.png","packageName":"","sort":25,"visible":true,"accessLevel":""},{"fileName":"_2.9.6.apk","name":"應用鎖","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/AppLock_2.9.6.png","packageName":"","sort":26,"visible":true,"accessLevel":""},{"fileName":"HGT_S.apk","name":"紅果短劇","iconUrl":"https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/HGT_S.svg","packageName":"rocks.aston.hongguotv","sort":900,"visible":false,"accessLevel":"S"},{"fileName":"NEWAPP_S.apk","name":"空白卡片1","iconUrl":"","packageName":"","sort":991,"visible":false,"accessLevel":"S"},{"fileName":"NEWAPP2_S.apk","name":"空白卡片2","iconUrl":"","packageName":"","sort":992,"visible":false,"accessLevel":"S"},{"fileName":"NEWAPP3_S.apk","name":"空白卡片3","iconUrl":"","packageName":"","sort":993,"visible":false,"accessLevel":"S"},{"fileName":"NEWAPP4_S.apk","name":"空白卡片4","iconUrl":"","packageName":"","sort":994,"visible":false,"accessLevel":"S"},{"fileName":"NEWAPP5_S.apk","name":"空白卡片5","iconUrl":"","packageName":"","sort":995,"visible":false,"accessLevel":"S"},{"fileName":"NEWAPP6_S.apk","name":"空白卡片6","iconUrl":"","packageName":"","sort":996,"visible":false,"accessLevel":"S"},{"fileName":"NEWAPP7_S.apk","name":"空白卡片7","iconUrl":"","packageName":"","sort":997,"visible":false,"accessLevel":"S"},{"fileName":"NEWAPP8_S.apk","name":"空白卡片8","iconUrl":"","packageName":"","sort":998,"visible":false,"accessLevel":"S"},{"fileName":"NEWAPP9_S.apk","name":"空白卡片9","iconUrl":"","packageName":"","sort":999,"visible":false,"accessLevel":"S"}];
 
 const appsElement=document.getElementById("apps");
 const statusElement=document.getElementById("status");
@@ -470,10 +493,13 @@ const uninstallButton=document.getElementById("uninstallBtn");
 
 let appList=[];
 let selectedIndex=0;
+var currentFilter="all";var focusZone="apps";var statIndex=0;
+var statElements=Array.from(document.querySelectorAll(".stat"));
 let currentApp=null;
 let loading=false;
 let cloudVersions={};
 let cloudVersionLoaded=false;let firstRenderDone=false;let cloudVersionsPromise=null;
+let cloudCards=null;let cloudCardsSource="";
 
 /* Market version */
 function readMarketVersion(){
@@ -488,7 +514,7 @@ el.textContent="市場版本："+(window.AndroidMarket.getAppVersionName()||"未
 /* Exclude market update APK */
 function isMarketUpdateAsset(fileName){
 const name=String(fileName||"").trim().toLowerCase();
-const excluded=["hgt_s.apk","hy.apk","hyupdate.apk","hy_update.apk","hy\u61c9\u7528\u5e02\u5834.apk","hy\u61c9\u7528\u5e02\u5834\u66f4\u65b0.apk"];
+const excluded=["hy.apk","hyupdate.apk","hy_update.apk","hy\u61c9\u7528\u5e02\u5834.apk","hy\u61c9\u7528\u5e02\u5834\u66f4\u65b0.apk"];
 return excluded.includes(name)||/^hyupdate[-_].*\.apk$/i.test(name)||/^hy\u61c9\u7528\u5e02\u5834[-_].*\.apk$/i.test(name);
 }
 
@@ -511,6 +537,77 @@ if(name.endsWith("_s.apk"))return level==="S"||level==="SSS";
 return true;
 }
 
+/* Cloud cards: name/icon/package/sort/visible/access come from cards.json.
+   An APK with no card entry, or visible:false, stays hidden. */
+function normalizeAccessLevel(value){
+const level=String(value||"").trim().toUpperCase();
+return (level==="S"||level==="SSS")?level:"";
+}
+function requiredLevelFor(fileName,card){
+const name=String(fileName||"").trim().toLowerCase();
+let required="";
+if(name.endsWith("_sss.apk"))required="SSS";
+else if(name.endsWith("_s.apk"))required="S";
+const fromCard=card?normalizeAccessLevel(card.accessLevel):"";
+if(fromCard==="SSS"||required==="SSS")return "SSS";
+if(fromCard==="S"||required==="S")return "S";
+return "";
+}
+function canShowCard(fileName,card,level){
+const required=requiredLevelFor(fileName,card);
+if(required==="SSS")return level==="SSS";
+if(required==="S")return level==="S"||level==="SSS";
+return true;
+}
+function cardFor(fileName){
+return cloudCards?cloudCards[fileName]||null:null;
+}
+function parseCards(data){
+const list=Array.isArray(data)?data:(data&&Array.isArray(data.cards)?data.cards:null);
+if(!list)return null;
+const map={};
+list.forEach(function(card){
+if(!card||typeof card.fileName!=="string"||!card.fileName)return;
+map[card.fileName]={
+fileName:card.fileName,
+name:typeof card.name==="string"?card.name:"",
+iconUrl:typeof card.iconUrl==="string"?card.iconUrl:"",
+packageName:typeof card.packageName==="string"?card.packageName:"",
+sort:typeof card.sort==="number"?card.sort:9999,
+visible:card.visible!==false,
+accessLevel:normalizeAccessLevel(card.accessLevel)
+};
+});
+return Object.keys(map).length?map:null;
+}
+function loadCloudCards(){
+function trySource(index){
+if(index>=CARDS_SOURCES.length)return Promise.reject(new Error("cards.json unreachable"));
+const source=CARDS_SOURCES[index];
+return fetch(source.url,{method:"GET",headers:source.headers||{"Accept":"application/json"},cache:"no-store",timeout:15000})
+.then(function(response){
+if(!response.ok)throw new Error(source.name+" HTTP "+response.status);
+return response.json();
+})
+.then(function(data){
+const map=parseCards(data);
+if(!map)throw new Error(source.name+" cards format invalid");
+cloudCards=map;cloudCardsSource=source.name;
+try{localStorage.setItem("hyCardsCache",JSON.stringify(data));}catch(e){}
+return map;
+})
+.catch(function(){return trySource(index+1);});
+}
+return trySource(0).catch(function(){
+try{
+const cached=parseCards(JSON.parse(localStorage.getItem("hyCardsCache")||"null"));
+if(cached){cloudCards=cached;cloudCardsSource="cache";return cached;}
+}catch(e){}
+cloudCards=parseCards(CARD_SEED);cloudCardsSource="seed";
+return cloudCards;
+});
+}
+
 /* MAC */
 function readDeviceMac(){
 const el=document.getElementById("macInfo");
@@ -523,6 +620,33 @@ el.textContent=mac?"Mac:"+mac:"Mac:無法讀取";
 }
 
 function setStatus(message){statusElement.textContent=message}
+
+
+/* Top stat filter: all / installed / update. Counts always use full appList. */
+function isUpdateApp(app){return app.installed===true&&getVersionDisplay(app).update;}
+function visibleApps(){
+if(currentFilter==="installed")return appList.filter(function(app){return app.installed===true;});
+if(currentFilter==="update")return appList.filter(isUpdateApp);
+return appList;
+}
+function updateStatSelection(){
+statElements.forEach(function(el,i){
+var active=el.getAttribute("data-filter")===currentFilter;
+el.classList.toggle("active",active);
+el.classList.toggle("focused",focusZone==="stats"&&i===statIndex);
+el.setAttribute("aria-pressed",active?"true":"false");
+});
+}
+function setFilter(filter){
+currentFilter=filter;selectedIndex=0;
+renderApps();scrollPageToTop();updateStatSelection();
+}
+statElements.forEach(function(el,i){
+el.addEventListener("click",function(){
+focusZone="stats";statIndex=i;
+setFilter(el.getAttribute("data-filter"));
+});
+});
 
 /* Update home stats */
 function updateStats(){
@@ -615,11 +739,15 @@ const NAME_MAP={
 };
 
 function displayName(fileName){
+const card=cardFor(fileName);
+if(card&&card.name)return card.name;
 if(NAME_MAP[fileName])return NAME_MAP[fileName];
 return fileName.replace(/\.apk$/i,"").replace(/[_-]\d[\w.-]*$/,"");
 }
 
 function iconFor(fileName){
+const card=cardFor(fileName);
+if(card&&card.iconUrl)return card.iconUrl;
 const imageName=ICON_MAP[fileName];
 if(!imageName)return "";
 const encoded=encodeURIComponent(imageName);
@@ -628,6 +756,8 @@ return ICON_BASE+encoded+(hasExtension?"":".png")+"?v="+ICON_VERSION;
 }
 
 function iconAlternatesFor(fileName){
+const card=cardFor(fileName);
+if(card&&card.iconUrl)return [];
 const imageName=ICON_MAP[fileName];
 if(!imageName||/\.(png|webp|jpe?g|svg)$/i.test(imageName))return [];
 const encoded=encodeURIComponent(imageName);
@@ -787,15 +917,17 @@ if(label)label.textContent="下載中";
 }
 
 /* Render apps */
-function updateAppCard(app){const card=Array.from(appsElement.querySelectorAll(".app")).find(item=>item.dataset.url===app.url);if(!card)return;const name=card.querySelector(".app-name");if(name)name.textContent=app.appName||app.name;card.setAttribute("aria-label",app.appName||app.name);const detail=card.querySelector(".app-detail");if(detail){const versionInfo=getVersionDisplay(app);detail.innerHTML="";detail.appendChild(document.createTextNode("版本："+versionInfo.version));if(versionInfo.update){const updateLabel=document.createElement("span");updateLabel.className="update-available";updateLabel.textContent="有新版本";detail.appendChild(document.createTextNode("｜"));detail.appendChild(updateLabel);}}const label=card.querySelector(".installed,.not-installed");if(label){if(app.installed===true&&app.packageName){label.className="installed";label.textContent="已安裝";}else{label.className="not-installed";label.textContent="尚未安裝";}}updateProgressCard(app);} function updateVersionCards(){updateStats();appList.forEach(updateAppCard);} function renderApps(){
-updateStats();
+function updateAppCard(app){const card=Array.from(appsElement.querySelectorAll(".app")).find(item=>item.dataset.url===app.url);if(!card)return;const name=card.querySelector(".app-name");if(name)name.textContent=app.appName||app.name;card.setAttribute("aria-label",app.appName||app.name);const detail=card.querySelector(".app-detail");if(detail){const versionInfo=getVersionDisplay(app);detail.innerHTML="";detail.appendChild(document.createTextNode("版本："+versionInfo.version));if(versionInfo.update){const updateLabel=document.createElement("span");updateLabel.className="update-available";updateLabel.textContent="有新版本";detail.appendChild(document.createTextNode("｜"));detail.appendChild(updateLabel);}}const label=card.querySelector(".installed,.not-installed");if(label){if(isBusy(app)){label.className="not-installed";label.textContent=app.downloadState==="downloading"?"下載中":(app.downloadState==="refreshing"?"處理中":"安裝中");}else if(app.installed===true&&app.packageName){label.className="installed";label.textContent="已安裝";}else{label.className="not-installed";label.textContent="尚未安裝";}}updateProgressCard(app);} function updateVersionCards(){if(currentFilter!=="all"){renderApps();return;}updateStats();appList.forEach(updateAppCard);} function renderApps(){
+updateStats();updateStatSelection();
 appsElement.innerHTML="";
-if(!appList.length){
-renderEmpty("目前沒有找到 APK，請確認 GitHub Releases 是否已上傳檔案。");
+var list=visibleApps();
+if(!list.length){
+renderEmpty(currentFilter==="installed"?"目前沒有已安裝應用。移到上排按「全部應用」可看全部。":currentFilter==="update"?"目前沒有可更新應用。移到上排按「全部應用」可看全部。":"目前沒有找到 APK，請確認 GitHub Releases 是否已上傳檔案。");
+updateStatSelection();
 return;
 }
-
-appList.forEach(function(app,index){
+selectedIndex=Math.max(0,Math.min(selectedIndex,list.length-1));
+list.forEach(function(app,index){
 const card=document.createElement("div");
 card.className="app";
 card.tabIndex=0;
@@ -845,7 +977,10 @@ detail.appendChild(updateLabel);
 }
 
 const label=document.createElement("div");
-if(app.installed===true&&app.packageName){
+if(isBusy(app)){
+label.className="not-installed";
+label.textContent=app.downloadState==="downloading"?"下載中":(app.downloadState==="refreshing"?"處理中":"安裝中");
+}else if(app.installed===true&&app.packageName){
 label.className="installed";
 label.textContent="已安裝";
 }else{
@@ -887,7 +1022,7 @@ card.appendChild(info);
 card.appendChild(progress);
 
 card.addEventListener("click",function(){
-selectedIndex=index;
+focusZone="apps";selectedIndex=index;
 updateSelection();
 handleAppClick(app);
 });
@@ -896,20 +1031,22 @@ appsElement.appendChild(card);
 updateProgressCard(app);
 });
 
-selectedIndex=Math.min(selectedIndex,appList.length-1);
+selectedIndex=Math.min(selectedIndex,list.length-1);
 updateSelection();
 }
 
 function updateSelection(){
 appsElement.querySelectorAll(".app").forEach((card,index)=>{
-card.classList.toggle("selected",index===selectedIndex);
+card.classList.toggle("selected",focusZone==="apps"&&index===selectedIndex);
 });
+updateStatSelection();
 }
 
 function moveSelection(next,direction){
-if(!appList.length)return;
+var list=visibleApps();
+if(!list.length)return;
 const oldIndex=selectedIndex;
-selectedIndex=Math.max(0,Math.min(next,appList.length-1));
+selectedIndex=Math.max(0,Math.min(next,list.length-1));
 updateSelection();
 const card=appsElement.querySelectorAll(".app")[selectedIndex];
 if(card){
@@ -919,10 +1056,29 @@ else if(direction==="up"&&selectedIndex===0)scrollPageToTop();
 }
 }
 
+/* Busy lock: downloading/installing/refreshing cards cannot be tapped again.
+   Unlock only after installed state is refreshed, or on failure/cancel. */
+function isBusy(app){
+return app.busy===true||app.downloadActive===true||
+app.downloadState==="downloading"||app.downloadState==="installing"||
+app.downloadState==="refreshing";
+}
+function lockApp(app,state){
+app.busy=true;app.downloadState=state;
+if(state==="downloading")app.downloadActive=true;
+updateAppCard(app);updateProgressCard(app);
+}
+function unlockApp(app){
+app.busy=false;app.downloadActive=false;app.downloadState="";
+app.downloadPercent=0;app.installChecks=0;
+if(app.busyTimer){clearTimeout(app.busyTimer);app.busyTimer=null;}
+updateAppCard(app);updateProgressCard(app);
+}
+
 /* Installed app native menu */
 function handleAppClick(app){
-if(app.downloadActive){
-setStatus("此 APK 正在下載，請稍候。");
+if(isBusy(app)){
+setStatus("處理中，請稍候，不要重複點。");
 return;
 }
 const installed=app.installed===true&&!!app.packageName;
@@ -933,13 +1089,12 @@ return;
 }
 if(window.AndroidMarket&&typeof window.AndroidMarket.startDownload==="function"){
 try{
-app.downloadActive=true;
 app.downloadPercent=0;
-app.downloadState="downloading";
+lockApp(app,"downloading");
 renderApps();
 window.AndroidMarket.startDownload(app.url,app.fileName);
 }catch(e){
-app.downloadActive=false;
+unlockApp(app);
 setStatus("下載功能啟動失敗："+e.message);
 }
 }else{
@@ -1024,23 +1179,19 @@ if(!app.url||!app.fileName){
 setStatus("APK 下載資料不完整。");
 return;
 }
-if(app.downloadActive)return;
+if(isBusy(app))return;
 if(!window.AndroidMarket||typeof window.AndroidMarket.startDownload!=="function"){
 setStatus("無法連接 Android 下載功能，請確認已使用電視盒市場 App 開啟。");
 return;
 }
-app.downloadActive=true;
 app.downloadPercent=0;
-app.downloadState="downloading";
-updateProgressCard(app);
+lockApp(app,"downloading");
 setStatus("正在啟動下載："+app.appName);
 try{
 window.AndroidMarket.startDownload(app.url,app.fileName);
 setStatus("已送出下載指令："+app.appName);
 }catch(e){
-app.downloadActive=false;
-app.downloadState="failed";
-updateProgressCard(app);
+unlockApp(app);
 setStatus("下載啟動失敗："+e.message);
 }
 }
@@ -1051,29 +1202,52 @@ const app=appList.find(item=>item.url===url);
 if(!app)return;
 
 if(state==="complete"||state==="installing"){
+/* Download done is not installed yet: stay locked until native reports
+   install finished and installed state refresh confirms it. */
 app.downloadPercent=0;
-app.downloadState="complete";
 app.downloadActive=false;
-updateProgressCard(app);
-setStatus("下載完成："+app.appName);
+lockApp(app,"installing");
+setStatus("安裝中，請稍候："+app.appName);
+if(app.busyTimer)clearTimeout(app.busyTimer);
+app.busyTimer=setTimeout(function(){
+if(app.downloadState==="installing"){unlockApp(app);requestMetadata();}
+},180000);
 return;
 }
 
 if(state==="failed"){
-app.downloadPercent=0;
-app.downloadState="failed";
-app.downloadActive=false;
-updateProgressCard(app);
+unlockApp(app);
 setStatus("下載失敗："+app.appName);
 return;
 }
 
 app.downloadPercent=Math.max(0,Math.min(100,Number(percent)||0));
-app.downloadState="downloading";
-app.downloadActive=true;
-updateProgressCard(app);
+lockApp(app,"downloading");
 setStatus("正在下載 "+app.appName+"："+app.downloadPercent+"%");
 };
+
+/* Native: system installer returned (success or cancel). Stay locked,
+   actively refresh installed state, unlock only when confirmed. */
+window.onApkInstallFinished=function(){
+/* Only the single card that was installing moves to refreshing.
+   Other cards keep downloading/installing in queue and stay locked
+   on their own; untouched cards remain tappable. */
+const app=appList.find(function(item){return item.downloadState==="installing";});
+if(app){
+app.installChecks=0;app.lastInstallCheckAt=0;
+lockApp(app,"refreshing");
+setStatus("處理中，正在確認安裝狀態…");
+requestMetadata();
+}
+};
+/* Fallback if native signal is absent: returning from the system
+   installer refocuses the page; treat that as install finished. */
+document.addEventListener("visibilitychange",function(){
+if(!document.hidden)window.onApkInstallFinished();
+});
+window.addEventListener("focus",function(){
+window.onApkInstallFinished();
+});
 
 /* Android install info callback */
 function onApkMetadata(metadata){
@@ -1084,17 +1258,31 @@ const app=appList.find(value=>value.url===item.url);
 if(!app)return;
 
 app.appName=displayName(app.fileName)||item.appName||app.appName||app.name;
-app.packageName=item.packageName||"";
+app.packageName=item.packageName||app.cardPackageName||"";
 app.versionName=item.versionName||"";
 app.installed=item.installed===true&&!!app.packageName;
 
-if(!app.downloadActive){
-app.downloadPercent=0;
-app.downloadState="";
+if(isBusy(app)){
+if(app.installed){
+unlockApp(app);
+}else if(app.downloadState==="refreshing"){
+const now=Date.now();
+if(now-(app.lastInstallCheckAt||0)>=1000){
+app.lastInstallCheckAt=now;
+app.installChecks=(app.installChecks||0)+1;
+if(app.installChecks>=3){
+/* Still not installed after install finished: cancelled or failed. */
+unlockApp(app);
+}else{
+setTimeout(requestMetadata,1500);
+}
+}
+}
+/* downloading/installing: keep locked, metadata must not unlock early */
 }
 });
 
-if(firstRenderDone){updateStats();appList.forEach(updateAppCard);} const installedCount=appList.filter(app=>app.installed).length;
+if(firstRenderDone){if(currentFilter!=="all")renderApps();else{updateStats();appList.forEach(updateAppCard);}} const installedCount=appList.filter(app=>app.installed).length;
 setStatus("");
 }
 
@@ -1104,14 +1292,10 @@ window.onApkMetadata=onApkMetadata;
 function requestMetadata(){
 appList.forEach(function(app){
 app.appName=displayName(app.fileName);
-app.packageName="";
-app.installed=false;
-app.versionName="";
+if(!app.packageName)app.packageName=app.cardPackageName||"";
+/* Keep previous installed/version until metadata returns: no flash back
+   to 尚未安裝, and busy cards stay locked during the refresh gap. */
 app.icon=app.icon||iconFor(app.fileName);
-if(!app.downloadActive){
-app.downloadPercent=0;
-app.downloadState="";
-}
 });
 
 if(window.AndroidMarket&&typeof window.AndroidMarket.inspectApks==="function"){
@@ -1119,6 +1303,8 @@ const files=appList.map(app=>({
 url:app.url,
 fileName:app.fileName,
 appName:app.appName,
+packageName:app.cardPackageName||"",
+accessLevel:app.accessLevel||"",
 versionName:""
 }));
 setStatus("");
@@ -1160,10 +1346,12 @@ return trySource(0);
 /* Load GitHub Releases: Promise style, old WebView compatible */
 function loadApps(){
 if(loading)return;
-loading=true;appList=[];updateStats();appsElement.innerHTML="";setStatus("");
-fetchAppsManifest()
+loading=true;currentFilter="all";focusZone="apps";statIndex=0;selectedIndex=0;appList=[];updateStats();appsElement.innerHTML="";setStatus("");
+if(!cloudVersionsPromise)cloudVersionsPromise=loadCloudVersions();
+Promise.all([fetchAppsManifest(),loadCloudCards(),cloudVersionsPromise])
 
-.then(function(manifest){
+.then(function(results){
+const manifest=results[0];
 const assets=manifest&&Array.isArray(manifest.apps)?manifest.apps:null;
 if(!assets)throw new Error("apps.json 格式不正確，請先執行 GitHub Actions 更新清單。");
 const seenFiles=new Set(),specialLevel=getSpecialAccessLevel();
@@ -1172,18 +1360,30 @@ if(!asset||typeof asset.name!=="string")return;
 if(!asset.name.toLowerCase().endsWith(".apk"))return;
 if(typeof asset.browser_download_url!=="string")return;
 if(asset.browser_download_url.indexOf(RELEASE_PREFIX)!==0)return;
-if(isMarketUpdateAsset(asset.name)||!canShowSpecialApk(asset.name,specialLevel))return;
+if(isMarketUpdateAsset(asset.name))return;
+const card=cardFor(asset.name);
+if(cloudCards){
+if(!card||card.visible===false)return;
+if(!canShowCard(asset.name,card,specialLevel))return;
+}else if(!canShowSpecialApk(asset.name,specialLevel))return;
 if(asset.name==="File.Manager.+_3.2.8.apk"||seenFiles.has(asset.name))return;
 seenFiles.add(asset.name);
 appList.push({
 name:asset.name.replace(/\.apk$/i,""),appName:displayName(asset.name),fileName:asset.name,
 size:asset.size||0,version:asset.version||asset.release_tag||"未標示版本",versionName:"",
-url:asset.browser_download_url,icon:iconFor(asset.name),packageName:"",installed:false,
+url:asset.browser_download_url,icon:iconFor(asset.name),
+packageName:card?card.packageName:"",cardPackageName:card?card.packageName:"",
+accessLevel:card?card.accessLevel:"",sortOrder:card?card.sort:9999,installed:false,
 downloadActive:false,downloadPercent:0,downloadState:""
 });
 });
-// Access checked by native layer; wait for cloud sort before first render.
-if(!cloudVersionsPromise)cloudVersionsPromise=loadCloudVersions();return applyCloudSort().then(function(){/* apps+sort 到齊且權限(SSS/S)過濾完成即一次顯示;versions.json 背景回來原地更新版本/已安裝標籤,不重建卡片、不讓權限卡二次出現閃跳 */
+/* apps+cards+versions all arrived: sort once, render once, no flash. */
+appList=appList.map(function(app,index){return {app:app,index:index};})
+.sort(function(a,b){
+if(a.app.sortOrder!==b.app.sortOrder)return a.app.sortOrder-b.app.sortOrder;
+return a.index-b.index;
+}).map(function(item){return item.app;});
+return (cloudCards?Promise.resolve(true):applyCloudSort()).then(function(){
 if(!appList.length){renderApps();firstRenderDone=true;setStatus("");return true;}
 renderApps();firstRenderDone=true;setStatus("");requestMetadata();
 return true;
@@ -1210,63 +1410,76 @@ return Math.max(1,columns||4);
 }
 
 /* Android TV remote keys forwarded by native Activity */
+function enterStats(){
+var columns=getGridColumnCount();
+focusZone="stats";
+statIndex=Math.min(2,selectedIndex%columns);
+updateSelection();scrollPageToTop();
+try{statElements[statIndex].focus();}catch(e){}
+}
+function leaveStats(){
+focusZone="apps";
+var list=visibleApps();
+if(list.length)selectedIndex=Math.min(statIndex,list.length-1);
+updateSelection();
+var card=appsElement.querySelectorAll(".app")[selectedIndex];
+if(card)scrollCardIntoView(card,selectedIndex,"down");
+}
+function handleDirection(direction){
+if(dialog.style.display==="flex")return;
+if(focusZone==="stats"){
+if(direction==="left")statIndex=Math.max(0,statIndex-1);
+else if(direction==="right")statIndex=Math.min(2,statIndex+1);
+else if(direction==="down"){leaveStats();return;}
+else if(direction==="up"){scrollPageToTop();return;}
+updateSelection();
+try{statElements[statIndex].focus();}catch(e){}
+return;
+}
+var list=visibleApps();
+if(!list.length){if(direction==="up")enterStats();return;}
+var columns=getGridColumnCount();
+if(direction==="right")moveSelection(selectedIndex+1,"right");
+else if(direction==="left")moveSelection(selectedIndex-1,"left");
+else if(direction==="down")moveSelection(selectedIndex+columns,"down");
+else if(direction==="up"){
+if(selectedIndex<columns)enterStats();
+else moveSelection(selectedIndex-columns,"up");
+}
+}
+function handleOk(){
+if(dialog.style.display==="flex")return;
+if(focusZone==="stats"){
+setFilter(statElements[statIndex].getAttribute("data-filter"));
+try{statElements[statIndex].focus();}catch(e){}
+return;
+}
+var app=visibleApps()[selectedIndex];
+if(app)handleAppClick(app);
+}
 window.handleNativeDpadKey=function(keyCode){
 keyCode=Number(keyCode);
-if(dialog.style.display==="flex"||!appList.length)return;
-if(keyCode===22||keyCode=== 22)moveSelection(selectedIndex+1,"right");
-else if(keyCode===21||keyCode=== 21)moveSelection(selectedIndex-1,"left");
-else if(keyCode===20||keyCode=== 20)moveSelection(selectedIndex+getGridColumnCount(),"down");
-else if(keyCode===19||keyCode=== 19)moveSelection(selectedIndex-getGridColumnCount(),"up");
-else if(keyCode===23||keyCode===66||keyCode===160){
-const card=appsElement.querySelectorAll(".app")[selectedIndex];
-if(card){
-card.classList.add("selected");
-try{card.focus();}catch(e){}
-card.click();
-}
-}
+if(dialog.style.display==="flex")return;
+if(keyCode===22)handleDirection("right");
+else if(keyCode===21)handleDirection("left");
+else if(keyCode===20)handleDirection("down");
+else if(keyCode===19)handleDirection("up");
+else if(keyCode===23||keyCode===66||keyCode===160)handleOk();
 };
-
 document.addEventListener("keydown",function(event){
 if(dialog.style.display==="flex"){
 if(event.key==="Escape"||event.key==="Backspace"){
-event.preventDefault();
-closeDialog();
+event.preventDefault();closeDialog();
 }
 return;
 }
-
-if(!appList.length)return;
-
-const key=event.key;
-const keyCode=event.keyCode;
-
-if(key==="ArrowRight"||keyCode===22){
-event.preventDefault();
-moveSelection(selectedIndex+1,"right");
-return;
-}
-if(key==="ArrowLeft"||keyCode===21){
-event.preventDefault();
-moveSelection(selectedIndex-1,"left");
-return;
-}
-if(key==="ArrowDown"||keyCode===20){
-event.preventDefault();
-moveSelection(selectedIndex+getGridColumnCount(),"down");
-return;
-}
-if(key==="ArrowUp"||keyCode===19){
-event.preventDefault();
-moveSelection(selectedIndex-getGridColumnCount(),"up");
-return;
-}
-
+var key=event.key;var keyCode=event.keyCode;
+if(key==="ArrowRight"||keyCode===22){event.preventDefault();handleDirection("right");return;}
+if(key==="ArrowLeft"||keyCode===21){event.preventDefault();handleDirection("left");return;}
+if(key==="ArrowDown"||keyCode===20){event.preventDefault();handleDirection("down");return;}
+if(key==="ArrowUp"||keyCode===19){event.preventDefault();handleDirection("up");return;}
 if(key==="Enter"||key===" "||key==="Select"||key==="OK"||keyCode===23||keyCode===66||keyCode===160){
-event.preventDefault();
-event.stopPropagation();
-const app=appList[selectedIndex];
-if(app)handleAppClick(app);
+event.preventDefault();event.stopPropagation();handleOk();
 }
 },true);
 

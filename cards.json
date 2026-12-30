@@ -1,0 +1,329 @@
+{
+  "version": 1,
+  "cards": [
+    {
+      "fileName": "H_S.apk",
+      "name": "HGTV",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/H_S.png",
+      "packageName": "com.hgtv.star",
+      "sort": 1,
+      "visible": true,
+      "accessLevel": "S"
+    },
+    {
+      "fileName": "HG2_S.apk",
+      "name": "紅果TV",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/HGT_S.svg",
+      "packageName": "com.hongguotv.nativeapp",
+      "sort": 2,
+      "visible": true,
+      "accessLevel": "S"
+    },
+    {
+      "fileName": "HG_S.apk",
+      "name": "紅果短劇",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/HGT_S.svg",
+      "packageName": "rocks.aston.hongguotv",
+      "sort": 3,
+      "visible": true,
+      "accessLevel": "S"
+    },
+    {
+      "fileName": "D_SSS.apk",
+      "name": "獨播庫",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/D_SSS.png",
+      "packageName": "",
+      "sort": 4,
+      "visible": true,
+      "accessLevel": "SSS"
+    },
+    {
+      "fileName": "K_SSS.apk",
+      "name": "酷播(原愛壹帆)",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/K_SSS.png",
+      "packageName": "",
+      "sort": 5,
+      "visible": true,
+      "accessLevel": "SSS"
+    },
+    {
+      "fileName": "I_SSS.apk",
+      "name": "愛壹帆",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/I_SSS.png",
+      "packageName": "",
+      "sort": 6,
+      "visible": true,
+      "accessLevel": "SSS"
+    },
+    {
+      "fileName": "G_SSS.apk",
+      "name": "劇迷TV",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/jumi.png",
+      "packageName": "",
+      "sort": 7,
+      "visible": true,
+      "accessLevel": "SSS"
+    },
+    {
+      "fileName": "W_SSS.apk",
+      "name": "网飞猫",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/W_SSS.png",
+      "packageName": "",
+      "sort": 8,
+      "visible": true,
+      "accessLevel": "SSS"
+    },
+    {
+      "fileName": "SmartTube.apk",
+      "name": "SmartTube",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/SmartTube_stable_32.56.png",
+      "packageName": "",
+      "sort": 9,
+      "visible": true,
+      "accessLevel": ""
+    },
+    {
+      "fileName": "Orz.apk",
+      "name": "Orz",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/Orz_1.2.1-20260512.png",
+      "packageName": "",
+      "sort": 10,
+      "visible": true,
+      "accessLevel": ""
+    },
+    {
+      "fileName": "IQQIKeyboard_2.2.7942.0.apk",
+      "name": "IQQI Keyboard",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/IQQIKeyboard_2.2.7942.0.png",
+      "packageName": "",
+      "sort": 11,
+      "visible": true,
+      "accessLevel": ""
+    },
+    {
+      "fileName": "_8.13.32.apk",
+      "name": "樂播投屏",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/LeboCast_8.13.32.png",
+      "packageName": "",
+      "sort": 12,
+      "visible": true,
+      "accessLevel": ""
+    },
+    {
+      "fileName": "LetsView_1.5.20.apk",
+      "name": "LetsView投屏",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/LetsView_1.5.20.png",
+      "packageName": "",
+      "sort": 13,
+      "visible": true,
+      "accessLevel": ""
+    },
+    {
+      "fileName": "ProtonVPN.apk",
+      "name": "ProtonVPN",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/ProtonVPN.png",
+      "packageName": "",
+      "sort": 14,
+      "visible": true,
+      "accessLevel": ""
+    },
+    {
+      "fileName": "AppDrawer.apk",
+      "name": "App Drawer_6_選單",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/AppDrawer_6.png",
+      "packageName": "",
+      "sort": 15,
+      "visible": true,
+      "accessLevel": ""
+    },
+    {
+      "fileName": "FileManager+_3.2.8.apk",
+      "name": "File Manager+",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/FileManagerPlus_3.2.8.png",
+      "packageName": "",
+      "sort": 16,
+      "visible": true,
+      "accessLevel": ""
+    },
+    {
+      "fileName": "_1.0.6.apk",
+      "name": "瀏覽器",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/Browser_1.0.6.png",
+      "packageName": "",
+      "sort": 17,
+      "visible": true,
+      "accessLevel": ""
+    },
+    {
+      "fileName": "SideloadLauncher_2.0.1.apk",
+      "name": "Sideload Launcher",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/SideloadLauncher_2.0.1.png",
+      "packageName": "",
+      "sort": 18,
+      "visible": true,
+      "accessLevel": ""
+    },
+    {
+      "fileName": "Speedtest_4.1.9.apk",
+      "name": "Speedtest",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/Speedtest_4.1.9.png",
+      "packageName": "",
+      "sort": 19,
+      "visible": true,
+      "accessLevel": ""
+    },
+    {
+      "fileName": "ES.apk",
+      "name": "ES檔案瀏覽器",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/ES.png",
+      "packageName": "",
+      "sort": 20,
+      "visible": true,
+      "accessLevel": ""
+    },
+    {
+      "fileName": "AirScreen_2.3.1.apk",
+      "name": "AirScreen",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/AirScreen_2.3.1.png",
+      "packageName": "",
+      "sort": 21,
+      "visible": true,
+      "accessLevel": ""
+    },
+    {
+      "fileName": "Trust.DNS_1.3.3.apk",
+      "name": "Trust DNS",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/Trust_DNS_1.3.3.png",
+      "packageName": "",
+      "sort": 22,
+      "visible": true,
+      "accessLevel": ""
+    },
+    {
+      "fileName": "APKPure_3.17.58.apk",
+      "name": "APKPure",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/APKPure_3.17.58.png",
+      "packageName": "",
+      "sort": 23,
+      "visible": true,
+      "accessLevel": ""
+    },
+    {
+      "fileName": "_1.0.0.apk",
+      "name": "遠程安裝",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/RemoteInstall_1.0.0.png",
+      "packageName": "",
+      "sort": 24,
+      "visible": true,
+      "accessLevel": ""
+    },
+    {
+      "fileName": "_1.0-20241014.apk",
+      "name": "文件管理器",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/FileManager_1.0-20241014.png",
+      "packageName": "",
+      "sort": 25,
+      "visible": true,
+      "accessLevel": ""
+    },
+    {
+      "fileName": "_2.9.6.apk",
+      "name": "應用鎖",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/AppLock_2.9.6.png",
+      "packageName": "",
+      "sort": 26,
+      "visible": true,
+      "accessLevel": ""
+    },
+    {
+      "fileName": "HGT_S.apk",
+      "name": "紅果短劇",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/HGT_S.svg",
+      "packageName": "rocks.aston.hongguotv",
+      "sort": 900,
+      "visible": false,
+      "accessLevel": "S"
+    },
+    {
+      "fileName": "NEWAPP_S.apk",
+      "name": "空白卡片1",
+      "iconUrl": "",
+      "packageName": "",
+      "sort": 991,
+      "visible": false,
+      "accessLevel": "S"
+    },
+    {
+      "fileName": "NEWAPP2_S.apk",
+      "name": "空白卡片2",
+      "iconUrl": "",
+      "packageName": "",
+      "sort": 992,
+      "visible": false,
+      "accessLevel": "S"
+    },
+    {
+      "fileName": "NEWAPP3_S.apk",
+      "name": "空白卡片3",
+      "iconUrl": "",
+      "packageName": "",
+      "sort": 993,
+      "visible": false,
+      "accessLevel": "S"
+    },
+    {
+      "fileName": "NEWAPP4_S.apk",
+      "name": "空白卡片4",
+      "iconUrl": "",
+      "packageName": "",
+      "sort": 994,
+      "visible": false,
+      "accessLevel": "S"
+    },
+    {
+      "fileName": "NEWAPP5_S.apk",
+      "name": "空白卡片5",
+      "iconUrl": "",
+      "packageName": "",
+      "sort": 995,
+      "visible": false,
+      "accessLevel": "S"
+    },
+    {
+      "fileName": "NEWAPP6_S.apk",
+      "name": "空白卡片6",
+      "iconUrl": "",
+      "packageName": "",
+      "sort": 996,
+      "visible": false,
+      "accessLevel": "S"
+    },
+    {
+      "fileName": "NEWAPP7_S.apk",
+      "name": "空白卡片7",
+      "iconUrl": "",
+      "packageName": "",
+      "sort": 997,
+      "visible": false,
+      "accessLevel": "S"
+    },
+    {
+      "fileName": "NEWAPP8_S.apk",
+      "name": "空白卡片8",
+      "iconUrl": "",
+      "packageName": "",
+      "sort": 998,
+      "visible": false,
+      "accessLevel": "S"
+    },
+    {
+      "fileName": "NEWAPP9_S.apk",
+      "name": "空白卡片9",
+      "iconUrl": "",
+      "packageName": "",
+      "sort": 999,
+      "visible": false,
+      "accessLevel": "S"
+    }
+  ]
+}
