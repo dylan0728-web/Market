@@ -13,7 +13,7 @@
     {
       "fileName": "HG2_S.apk",
       "name": "紅果TV",
-      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/HG2_S.png",
+      "iconUrl": "https://cdn.jsdelivr.net/gh/dylan0728-web/Market@main/icons/HG_S.png",
       "packageName": "com.hongguotv.nativeapp",
       "sort": 2,
       "visible": true,
